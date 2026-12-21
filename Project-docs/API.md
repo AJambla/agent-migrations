@@ -40,13 +40,14 @@ def validate_repo(skills_root: Path, include_template: bool = False) -> list[str
 
 ### CLI Signature
 ```bash
-python skills/<eco>/<name>/scripts/detect.py [TARGET_DIR] [--json] [--exclude PATTERN]...
+python skills/<eco>/<name>/scripts/detect.py [TARGET_DIR] [--format {text,json}] [--json] [--exclude PATTERN]...
 ```
 
 | Argument / Flag | Default | Description |
 | :--- | :--- | :--- |
 | `TARGET_DIR` | `.` | Path to the repository or subdirectory to scan. |
-| `--json` | `False` | Emit machine-readable JSON to `stdout` (see `Project-docs/Database.md` §3). |
+| `--format` | `text` | Output format: human-readable `text` or machine-readable `json` (see `Project-docs/Database.md` §3). |
+| `--json` | `False` | Alias for `--format json` (kept for backwards compatibility). |
 | `--exclude` | `[]` | Repeatable directory name or glob pattern to exclude from scanning. |
 
 ### Exit Codes
@@ -62,13 +63,14 @@ python skills/<eco>/<name>/scripts/detect.py [TARGET_DIR] [--json] [--exclude PA
 
 ### CLI Signature
 ```bash
-python skills/<eco>/<name>/scripts/verify.py [TARGET_DIR] [--json] [--exclude PATTERN]...
+python skills/<eco>/<name>/scripts/verify.py [TARGET_DIR] [--format {text,json}] [--json] [--exclude PATTERN]...
 ```
 
 | Argument / Flag | Default | Description |
 | :--- | :--- | :--- |
 | `TARGET_DIR` | `.` | Path to the migrated repository or subdirectory to verify. |
-| `--json` | `False` | Emit machine-readable JSON to `stdout`. |
+| `--format` | `text` | Output format: human-readable `text` or machine-readable `json`. |
+| `--json` | `False` | Alias for `--format json` (kept for backwards compatibility). |
 | `--exclude` | `[]` | Repeatable directory name or glob pattern to exclude from verification. |
 
 ### Exit Codes

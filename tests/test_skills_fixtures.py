@@ -145,6 +145,39 @@ class TestSkillFixtures(unittest.TestCase):
                     payload = json.loads(res.stdout)
                     self.assertEqual(payload["summary"]["files_scanned"], 0)
 
+    def test_format_flag(self) -> None:
+        skill_dirs = (
+            ROOT / "skills/_template",
+            ROOT / "skills/python/pydantic-v1-to-v2",
+            ROOT / "skills/js/react-18-to-19",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "legacy.py").write_text("m.dict()\nDEPRECATED_EXAMPLE_API\n", encoding="utf-8")
+            (Path(tmp) / "legacy.jsx").write_text("ReactDOM.render(<App />, el);\n", encoding="utf-8")
+            for skill_dir in skill_dirs:
+                for script_name in ("detect.py", "verify.py"):
+                    script = skill_dir / "scripts" / script_name
+                    with self.subTest(script=script):
+                        res_json = _run(script, tmp, "--format", "json")
+                        self.assertEqual(res_json.returncode, 1, res_json.stdout + res_json.stderr)
+                        self.assertIsInstance(json.loads(res_json.stdout), dict)
+
+                        res_text = _run(script, tmp, "--format", "text")
+                        self.assertEqual(res_text.returncode, 1, res_text.stdout + res_text.stderr)
+                        self.assertIn("Summary:", res_text.stdout)
+                        with self.assertRaises(json.JSONDecodeError):
+                            json.loads(res_text.stdout)
+
+                        res_legacy = _run(script, tmp, "--json")
+                        self.assertEqual(res_legacy.returncode, 1, res_legacy.stdout + res_legacy.stderr)
+                        self.assertIsInstance(json.loads(res_legacy.stdout), dict)
+
+                        res_precedence = _run(script, tmp, "--json", "--format", "text")
+                        self.assertEqual(res_precedence.returncode, 1, res_precedence.stdout + res_precedence.stderr)
+                        self.assertIn("Summary:", res_precedence.stdout)
+                        with self.assertRaises(json.JSONDecodeError):
+                            json.loads(res_precedence.stdout)
+
     def test_exclude_flag_skips_matching_dirs_and_globs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
