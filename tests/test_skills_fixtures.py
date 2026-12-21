@@ -23,6 +23,27 @@ def _run(script: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 class TestSkillFixtures(unittest.TestCase):
+    def test_settings_imports(self) -> None:
+        scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
+        before = ROOT / "fixtures/pydantic-v1-to-v2/before"
+        report = _run(scripts / "detect.py", str(before), "--json")
+        settings = [f for f in json.loads(report.stdout)["findings"] if f["rule_id"] == "PYD-007"]
+        self.assertEqual([(f["line"], f["severity"]) for f in settings], [(1, "error")])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for source, status in (
+                ("from pydantic import BaseSettings", 1),
+                ("from pydantic import BaseSettings as BS", 1),
+                ("from pydantic import (\n    BaseSettings as BS,\n)", 1),
+                ("from pydantic import BaseSettings\nif", 1),
+                ("from pydantic import BaseModel as BaseSettings", 0),
+                ("from pydantic_settings import BaseSettings", 0),
+            ):
+                with self.subTest(source=source):
+                    (Path(tmp) / "model.py").write_text(source, encoding="utf-8")
+                    result = _run(scripts / "verify.py", tmp)
+                    self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+
     def test_detect_and_verify_contracts(self) -> None:
         for skill_name, skill_dir, fixture_dir in SKILLS:
             detect = skill_dir / "scripts/detect.py"

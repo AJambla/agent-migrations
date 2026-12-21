@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 from pathlib import Path
 import re
@@ -88,6 +89,22 @@ RULES: list[tuple[str, str, re.Pattern[str], str, str]] = [
 ]
 
 
+def settings_import_lines(text: str) -> set[int] | None:
+    """Return import statement lines, or fall back to line matching for invalid syntax."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return None
+    return {
+        node.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom)
+        and node.level == 0
+        and node.module == "pydantic"
+        and any(alias.name == "BaseSettings" for alias in node.names)
+    }
+
+
 def scan_target(target: Path) -> tuple[int, list[dict[str, object]]]:
     files_scanned = 0
     findings: list[dict[str, object]] = []
@@ -99,9 +116,14 @@ def scan_target(target: Path) -> tuple[int, list[dict[str, object]]]:
         files_scanned += 1
         rel = path.relative_to(target).as_posix()
         text = path.read_text(encoding="utf-8", errors="ignore")
+        settings_lines = settings_import_lines(text) if "BaseSettings" in text else set()
         for line_no, line in enumerate(text.splitlines(), start=1):
             for rule_id, severity, pattern, message, replacement in RULES:
-                if pattern.search(line):
+                if rule_id == "PYD-007" and settings_lines is not None:
+                    matched = line_no in settings_lines
+                else:
+                    matched = bool(pattern.search(line))
+                if matched:
                     findings.append(
                         {
                             "file": rel,
