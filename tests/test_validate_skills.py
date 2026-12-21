@@ -108,6 +108,18 @@ class TestValidateSkills(unittest.TestCase):
             self.assertTrue(any("syntax" in e.lower() for e in errors), errors)
             self.assertTrue(any("gotchas.md" in e for e in errors), errors)
 
+    def test_template_only_relaxes_folder_name(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            template = _write_valid_skill(root, "_template")
+            self.assertEqual(validate_repo(root, include_template=True), [])
+            (template / "references/gotchas.md").unlink()
+            (template / "scripts/detect.py").write_text("if :", encoding="utf-8")
+            errors = validate_repo(root, include_template=True)
+            for message in ("missing required file", "broken relative link", "Python syntax error"):
+                self.assertTrue(any(message in e for e in errors), errors)
+            self.assertEqual(validate_repo(root), [])
+
     def test_validate_repo_skips_template_by_default(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

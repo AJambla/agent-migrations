@@ -1,0 +1,71 @@
+name: Greet PR Contributors
+
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Greet PR author
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const author = pr.user.login;
+            const prNumber = pr.number;
+            const { owner, repo } = context.repo;
+
+            if (pr.user.type === 'Bot') {
+              core.info(`Skipping PR #${prNumber}: @${author} is a bot.`);
+              return;
+            }
+
+            const returningAssociations = new Set([
+              'OWNER',
+              'MEMBER',
+              'COLLABORATOR',
+              'CONTRIBUTOR',
+            ]);
+
+            let isFirstTime = !returningAssociations.has(pr.author_association);
+
+            if (isFirstTime) {
+              const { data } = await github.rest.search.issuesAndPullRequests({
+                q: `repo:${owner}/${repo} is:pr author:${author}`,
+                per_page: 5,
+              });
+
+              const hasPreviousPR = data.items.some((item) => item.number !== prNumber);
+              if (hasPreviousPR) {
+                isFirstTime = false;
+              }
+            }
+
+            const body = isFirstTime
+              ? [
+                  `Thank you for contributing for the first time, @${author}! 🎉`,
+                  ``,
+                  `We're excited to have you here. A maintainer will review your pull request soon.`,
+                ].join('\n')
+              : [
+                  `Welcome back and thank you for contributing again, @${author}! 🙌`,
+                  ``,
+                  `A maintainer will review your pull request soon.`,
+                ].join('\n');
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: prNumber,
+              body,
+            });
+
+            core.info(
+              `Posted ${isFirstTime ? 'first-time' : 'returning'} contributor greeting on PR #${prNumber}.`
+            );
