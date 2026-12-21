@@ -54,3 +54,10 @@ python scripts/validate_skills.py --include-template
 python scripts/check_repo.py
 python -m unittest discover -s tests -v
 ```
+
+## Troubleshooting & FAQ
+
+- **`verify.py` exits `0` even though warnings printed:** Intentional — `verify.py` fails (`1`) only on `error`-severity findings; `detect.py` exits `1` on any finding (`error` or `warning`).
+- **Windows PowerShell 5.1:** Use `;` rather than `&&` to chain commands, and keep edited files UTF-8 encoded.
+- **Single-skill installs:** `npx skills add` installs one self-contained skill directory, so scripts inside `skills/<eco>/<name>/scripts/` must never import across skill folders.
+- **PR checks fail on `main` vs `develop`:** Always branch from and target **`develop`**; `main` only receives release merges.
