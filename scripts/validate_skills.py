@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Zero-dependency validator for agent-migrations skills."""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import py_compile
+import re
+import sys
+
+KEBAB_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+LINK_RE = re.compile(r"\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)")
+REQUIRED_FILES = (
+    "scripts/detect.py",
+    "scripts/verify.py",
+    "references/breaking-changes.md",
+    "references/gotchas.md",
+)
+REQUIRED_METADATA = (
+    "ecosystem",
+    "from_version",
+    "to_version",
+    "risk_level",
+    "last_verified",
+)
+PHASE_CHECKS = (
+    ("preflight/detect", ("preflight", "detect")),
+    ("codemod", ("codemod",)),
+    ("checklist/manual", ("checklist", "manual")),
+    ("verification", ("verif",)),
+)
+MAX_SKILL_LINES = 200
+MAX_NAME_LEN = 64
+MAX_DESC_LEN = 1024
+
+
+def _unquote(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        return value[1:-1]
+    return value
+
+
+def parse_frontmatter(text: str) -> tuple[dict[str, object], str]:
+    """Parse YAML-subset frontmatter (scalars + single-level nested mappings)."""
+    # shortcut: handles top-level scalars and 1-level maps only; upgrade to PyYAML if skills need lists/multiline scalars
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        raise ValueError("Missing opening YAML frontmatter delimiter '---'")
+    end_idx = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+    if end_idx is None:
+        raise ValueError("Missing closing YAML frontmatter delimiter '---'")
+
+    data: dict[str, object] = {}
+    current_map: str | None = None
+
+    for raw_line in lines[1:end_idx]:
+        if not raw_line.strip() or raw_line.lstrip().startswith("#"):
+            continue
+        indent = len(raw_line) - len(raw_line.lstrip(" "))
+        if ":" not in raw_line:
+            raise ValueError(f"Invalid frontmatter line: {raw_line!r}")
+        key, value = raw_line.split(":", 1)
+        key = key.strip()
+        value = value.strip()
+
+        if indent == 0:
+            if value == "":
+                data[key] = {}
+                current_map = key
+            else:
+                data[key] = _unquote(value)
+                current_map = None
+        elif current_map is not None and isinstance(data[current_map], dict):
+            data[current_map][key] = _unquote(value)
+        else:
+            raise ValueError(f"Unexpected indented line in frontmatter: {raw_line!r}")
+
+    body = "\n".join(lines[end_idx + 1 :])
+    return data, body
+
+
+def validate_skill(skill_dir: Path) -> list[str]:
+    """Validate a single skill directory and return a list of error messages."""
+    errors: list[str] = []
+    skill_md = skill_dir / "SKILL.md"
+    if not skill_md.is_file():
+        return [f"{skill_dir}: missing SKILL.md"]
+
+    text = skill_md.read_text(encoding="utf-8")
+    line_count = len(text.splitlines())
+    if line_count > MAX_SKILL_LINES:
+        errors.append(f"{skill_dir}: SKILL.md has {line_count} lines (max {MAX_SKILL_LINES})")
+
+    try:
+        meta, body = parse_frontmatter(text)
+    except ValueError as exc:
+        errors.append(f"{skill_dir}: invalid frontmatter: {exc}")
+        return errors
+
+    name = meta.get("name")
+    if not isinstance(name, str) or not name:
+        errors.append(f"{skill_dir}: missing required frontmatter field 'name'")
+    else:
+        if len(name) > MAX_NAME_LEN or not KEBAB_RE.match(name):
+            errors.append(f"{skill_dir}: 'name' must be kebab-case <= {MAX_NAME_LEN} chars (got {name!r})")
+        if name != skill_dir.name:
+            errors.append(f"{skill_dir}: 'name' ({name!r}) does not match folder name ({skill_dir.name!r})")
+
+    description = meta.get("description")
+    if not isinstance(description, str) or not description.strip():
+        errors.append(f"{skill_dir}: missing required frontmatter field 'description'")
+    elif len(description) > MAX_DESC_LEN:
+        errors.append(f"{skill_dir}: 'description' exceeds {MAX_DESC_LEN} chars")
+
+    skill_meta = meta.get("metadata")
+    if not isinstance(skill_meta, dict):
+        errors.append(f"{skill_dir}: missing required frontmatter mapping 'metadata'")
+    else:
+        for req_key in REQUIRED_METADATA:
+            val = skill_meta.get(req_key)
+            if not isinstance(val, str) or not val.strip():
+                errors.append(f"{skill_dir}: missing required metadata.{req_key}")
+
+    headings = [line.lower() for line in body.splitlines() if line.lstrip().startswith("#")]
+    for label, keywords in PHASE_CHECKS:
+        if not any(any(kw in h for kw in keywords) for h in headings):
+            errors.append(f"{skill_dir}: missing required section heading for phase '{label}'")
+
+    for rel_path in REQUIRED_FILES:
+        if not (skill_dir / rel_path).is_file():
+            errors.append(f"{skill_dir}: missing required file '{rel_path}'")
+
+    for match in LINK_RE.finditer(body):
+        target = match.group(1).strip()
+        if not target or target.startswith(("http://", "https://", "mailto:")):
+            continue
+        if not (skill_dir / target).exists():
+            errors.append(f"{skill_dir}: broken relative link '{target}' in SKILL.md")
+
+    scripts_dir = skill_dir / "scripts"
+    if scripts_dir.is_dir():
+        for py_file in sorted(scripts_dir.glob("*.py")):
+            try:
+                py_compile.compile(str(py_file), doraise=True)
+            except py_compile.PyCompileError as exc:
+                errors.append(f"{skill_dir}: Python syntax error in {py_file.name}: {exc.msg}")
+
+    return errors
+
+
+def validate_repo(skills_root: Path, include_template: bool = False) -> list[str]:
+    """Validate all skills under skills_root/<ecosystem>/<skill-name>/."""
+    if not skills_root.is_dir():
+        return [f"Skills directory not found: {skills_root}"]
+
+    errors: list[str] = []
+    if include_template and (skills_root / "_template").is_dir():
+        errors.extend(validate_skill(skills_root / "_template"))
+
+    for eco_dir in sorted(skills_root.iterdir()):
+        if not eco_dir.is_dir() or eco_dir.name.startswith("_"):
+            continue
+        for skill_dir in sorted(eco_dir.iterdir()):
+            if skill_dir.is_dir() and not skill_dir.name.startswith("_"):
+                errors.extend(validate_skill(skill_dir))
+
+    return errors
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Validate agent-migrations skills.")
+    parser.add_argument("--skills-dir", default="skills", help="Root skills directory (default: skills)")
+    parser.add_argument("--include-template", action="store_true", help="Also validate skills/_template")
+    args = parser.parse_args(argv)
+
+    errors = validate_repo(Path(args.skills_dir), include_template=args.include_template)
+    if errors:
+        for err in errors:
+            print(f"ERROR: {err}", file=sys.stderr)
+        print(f"Validation failed with {len(errors)} error(s).", file=sys.stderr)
+        return 1
+
+    print("OK: all skills passed validation.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
