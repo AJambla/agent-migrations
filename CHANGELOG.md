@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Check that the before fixtures trigger every error rule in the React and Pydantic scanners by @Alper-YLMZ (issue #57)
 - Governance and trust files: `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `KNOWN_LIMITATIONS.md`, `.github/CODEOWNERS`, `.github/MERGE_CHECKLIST.md`, and `.github/dependabot.yml`
 - Single-command local/CI runner (`scripts/ci_check.py`) and repository hygiene checker (`scripts/check_repo.py`) covering SHA-pinned workflows and `README.md` skill-table sync
 - Out-of-sample real-repo manifest placeholder (`fixtures/xrepo-manifest.json`)

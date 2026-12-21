@@ -31,6 +31,7 @@ class User(BaseModel):
 raw = User.parse_obj({"name": "Ada", "email": "ada@example.com"})
 payload = raw.dict()
 serialized = raw.json()
+restored = User.parse_raw(serialized)
 from_db = User.from_orm(raw)
 from_disk = User.parse_file("user.json")
 User.update_forward_refs()

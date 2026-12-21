@@ -1,6 +1,7 @@
 import importlib.util
 import json
 from pathlib import Path
+from runpy import run_path
 import subprocess
 import sys
 import tempfile
@@ -96,6 +97,12 @@ class TestSkillFixtures(unittest.TestCase):
         self.assertEqual(summary["warnings"], sum(f["severity"] == "warning" for f in findings))
         if target.name == "before":
             self.assertGreater(summary["errors"], 0)
+            if script.name == "detect.py":
+                rules = run_path(str(script))["RULES"]
+                required = {rule_id for rule_id, severity, *_ in rules if severity == "error"}
+                covered = {f["rule_id"] for f in findings if f["severity"] == "error"}
+                missing = sorted(required - covered)
+                self.assertEqual(missing, [], f"Missing error rules in {target}: {missing}")
         else:
             self.assertEqual(summary["errors"], 0)
         # Detection also reports advisory findings via its exit code.
