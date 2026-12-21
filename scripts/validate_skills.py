@@ -34,6 +34,7 @@ PHASE_CHECKS = (
 MAX_SKILL_LINES = 200
 MAX_NAME_LEN = 64
 MAX_DESC_LEN = 1024
+MAX_COMPAT_LEN = 500
 
 
 def _unquote(value: str) -> str:
@@ -67,6 +68,8 @@ def parse_frontmatter(text: str) -> tuple[dict[str, object], str]:
         value = value.strip()
 
         if indent == 0:
+            if key in data:
+                raise ValueError(f"Duplicate frontmatter key: {key!r}")
             if value == "":
                 data[key] = {}
                 current_map = key
@@ -74,6 +77,8 @@ def parse_frontmatter(text: str) -> tuple[dict[str, object], str]:
                 data[key] = _unquote(value)
                 current_map = None
         elif current_map is not None and isinstance(data[current_map], dict):
+            if key in data[current_map]:
+                raise ValueError(f"Duplicate frontmatter key in {current_map!r}: {key!r}")
             data[current_map][key] = _unquote(value)
         else:
             raise ValueError(f"Unexpected indented line in frontmatter: {raw_line!r}")
@@ -89,7 +94,10 @@ def validate_skill(skill_dir: Path) -> list[str]:
     if not skill_md.is_file():
         return [f"{skill_dir}: missing SKILL.md"]
 
-    text = skill_md.read_text(encoding="utf-8")
+    try:
+        text = skill_md.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        return [f"{skill_dir}: SKILL.md is not valid UTF-8: {exc.reason}"]
     line_count = len(text.splitlines())
     if line_count > MAX_SKILL_LINES:
         errors.append(f"{skill_dir}: SKILL.md has {line_count} lines (max {MAX_SKILL_LINES})")
@@ -114,6 +122,13 @@ def validate_skill(skill_dir: Path) -> list[str]:
         errors.append(f"{skill_dir}: missing required frontmatter field 'description'")
     elif len(description) > MAX_DESC_LEN:
         errors.append(f"{skill_dir}: 'description' exceeds {MAX_DESC_LEN} chars")
+
+    if "compatibility" in meta:
+        compatibility = meta.get("compatibility")
+        if not isinstance(compatibility, str):
+            errors.append(f"{skill_dir}: 'compatibility' must be a string")
+        elif len(compatibility) > MAX_COMPAT_LEN:
+            errors.append(f"{skill_dir}: 'compatibility' exceeds {MAX_COMPAT_LEN} chars")
 
     skill_meta = meta.get("metadata")
     if not isinstance(skill_meta, dict):

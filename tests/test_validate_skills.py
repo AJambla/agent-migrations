@@ -146,6 +146,29 @@ class TestValidateSkills(unittest.TestCase):
             errors = validate_repo(root, include_template=True)
             self.assertTrue(len(errors) > 0)
 
+    def test_compatibility_length_and_type(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            long_compat = "x" * 501
+            bad_md = VALID_SKILL_MD.replace("Requires python3 (3.10+).", long_compat)
+            skill_dir = _write_valid_skill(Path(tmp), skill_md=bad_md)
+            errors = validate_skill(skill_dir)
+            self.assertTrue(any("compatibility" in e and "500" in e for e in errors), errors)
+
+    def test_duplicate_frontmatter_keys_rejected(self) -> None:
+        top_dup = "---\nname: a\nname: b\n---\n# Body\n"
+        with self.assertRaisesRegex(ValueError, "Duplicate frontmatter key"):
+            parse_frontmatter(top_dup)
+        meta_dup = "---\nname: a\nmetadata:\n  ecosystem: python\n  ecosystem: js\n---\n# Body\n"
+        with self.assertRaisesRegex(ValueError, "Duplicate frontmatter key in 'metadata'"):
+            parse_frontmatter(meta_dup)
+
+    def test_invalid_utf8_skill_md_returns_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = _write_valid_skill(Path(tmp))
+            (skill_dir / "SKILL.md").write_bytes(b"\xff\xfeinvalid utf8")
+            errors = validate_skill(skill_dir)
+            self.assertTrue(any("UTF-8" in e for e in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()
