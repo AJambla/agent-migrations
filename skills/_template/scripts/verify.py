@@ -4,14 +4,26 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 from pathlib import Path
 import sys
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-if str(SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPT_DIR))
 
-from detect import SKILL_NAME, emit_report, scan_target  # noqa: E402
+def _load_detect():
+    detect_path = Path(__file__).resolve().with_name("detect.py")
+    module_name = f"_agent_migrations_detect_{detect_path.parent.parent.name.replace('-', '_')}"
+    spec = importlib.util.spec_from_file_location(module_name, detect_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Could not load detector from {detect_path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_detect = _load_detect()
+SKILL_NAME = _detect.SKILL_NAME
+emit_report = _detect.emit_report
+scan_target = _detect.scan_target
 
 
 def main(argv: list[str] | None = None) -> int:

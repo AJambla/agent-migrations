@@ -113,6 +113,23 @@ class TestValidateSkills(unittest.TestCase):
             errors = validate_skill(skill_dir)
             self.assertTrue(any("missing.md" in e for e in errors), errors)
 
+    def test_link_checker_ignores_code_strips_titles_and_blocks_traversal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "outside.md").write_text("# Outside\n", encoding="utf-8")
+            md = (
+                VALID_SKILL_MD
+                + "\nSee [gotchas](references/gotchas.md \"Title\") and `[fake](missing.md)`.\n"
+                + "```md\n[code](also-missing.md)\n```\n"
+            )
+            skill_dir = _write_valid_skill(root, skill_md=md)
+            self.assertEqual(validate_skill(skill_dir), [])
+
+            escape_md = VALID_SKILL_MD + "\nSee [leak](../outside.md).\n"
+            (skill_dir / "SKILL.md").write_text(escape_md, encoding="utf-8")
+            errors = validate_skill(skill_dir)
+            self.assertTrue(any("escapes skill directory" in e for e in errors), errors)
+
     def test_python_syntax_error_and_missing_file_fail(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skill_dir = _write_valid_skill(Path(tmp))
@@ -160,6 +177,44 @@ class TestValidateSkills(unittest.TestCase):
                 errors = validate_skill(skill_dir)
                 self.assertTrue(any(expected in e and "detect.py:1" in e for e in errors), errors)
 
+    def test_forbidden_imports_and_calls_rejected(self) -> None:
+        cases = (
+            ("import subprocess\n", "forbidden import 'subprocess'"),
+            ("import urllib.request\n", "forbidden import 'urllib.request'"),
+            ("from shutil import rmtree\n", "forbidden import from 'shutil'"),
+            ("eval('1+1')\n", "forbidden call 'eval()'"),
+            ("exec('pass')\n", "forbidden call 'exec()'"),
+            ("__import__('os')\n", "forbidden call '__import__()'"),
+        )
+        for source, expected in cases:
+            with self.subTest(source=source.strip()), tempfile.TemporaryDirectory() as tmp:
+                skill_dir = _write_valid_skill(Path(tmp))
+                (skill_dir / "scripts" / "detect.py").write_text(source, encoding="utf-8")
+                errors = validate_skill(skill_dir)
+                self.assertTrue(any(expected in e and "detect.py:1" in e for e in errors), errors)
+
+    def test_compatibility_length_and_type(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            long_compat = "x" * 501
+            bad_md = VALID_SKILL_MD.replace("Requires python3 (3.10+).", long_compat)
+            skill_dir = _write_valid_skill(Path(tmp), skill_md=bad_md)
+            errors = validate_skill(skill_dir)
+            self.assertTrue(any("compatibility" in e and "500" in e for e in errors), errors)
+
+    def test_duplicate_frontmatter_keys_rejected(self) -> None:
+        top_dup = "---\nname: a\nname: b\n---\n# Body\n"
+        with self.assertRaisesRegex(ValueError, "Duplicate frontmatter key"):
+            parse_frontmatter(top_dup)
+        meta_dup = "---\nname: a\nmetadata:\n  ecosystem: python\n  ecosystem: js\n---\n# Body\n"
+        with self.assertRaisesRegex(ValueError, "Duplicate frontmatter key in 'metadata'"):
+            parse_frontmatter(meta_dup)
+
+    def test_invalid_utf8_skill_md_returns_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = _write_valid_skill(Path(tmp))
+            (skill_dir / "SKILL.md").write_bytes(b"\xff\xfeinvalid utf8")
+            errors = validate_skill(skill_dir)
+            self.assertTrue(any("UTF-8" in e for e in errors), errors)
 
 if __name__ == "__main__":
     unittest.main()
