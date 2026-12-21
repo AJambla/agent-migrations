@@ -4,8 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import ast
+from datetime import date
 from pathlib import Path
-import py_compile
 import re
 import sys
 
@@ -123,6 +124,17 @@ def validate_skill(skill_dir: Path) -> list[str]:
             if not isinstance(val, str) or not val.strip():
                 errors.append(f"{skill_dir}: missing required metadata.{req_key}")
 
+        risk = skill_meta.get("risk_level")
+        if risk and risk not in ("low", "medium", "high"):
+            errors.append(f"{skill_dir}: metadata.risk_level must be low, medium, or high")
+        verified = skill_meta.get("last_verified")
+        if isinstance(verified, str) and verified:
+            try:
+                if date.fromisoformat(verified).isoformat() != verified:
+                    raise ValueError
+            except ValueError:
+                errors.append(f"{skill_dir}: metadata.last_verified must be a valid YYYY-MM-DD date")
+
     headings = [line.lower() for line in body.splitlines() if line.lstrip().startswith("#")]
     for label, keywords in PHASE_CHECKS:
         if not any(any(kw in h for kw in keywords) for h in headings):
@@ -143,8 +155,10 @@ def validate_skill(skill_dir: Path) -> list[str]:
     if scripts_dir.is_dir():
         for py_file in sorted(scripts_dir.glob("*.py")):
             try:
-                py_compile.compile(str(py_file), doraise=True)
-            except py_compile.PyCompileError as exc:
+                tree = ast.parse(py_file.read_bytes(), filename=str(py_file))
+                # Parsing alone accepts invalid constructs such as a top-level return.
+                compile(tree, str(py_file), "exec")
+            except SyntaxError as exc:
                 errors.append(f"{skill_dir}: Python syntax error in {py_file.name}: {exc.msg}")
 
     return errors
