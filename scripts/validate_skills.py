@@ -11,7 +11,9 @@ import re
 import sys
 
 KEBAB_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-LINK_RE = re.compile(r"\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)")
+FENCED_CODE_RE = re.compile(r"(```|~~~).*?\1", re.DOTALL)
+INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 REQUIRED_FILES = (
     "scripts/detect.py",
     "scripts/verify.py",
@@ -34,6 +36,7 @@ PHASE_CHECKS = (
 MAX_SKILL_LINES = 200
 MAX_NAME_LEN = 64
 MAX_DESC_LEN = 1024
+MAX_COMPAT_LEN = 500
 FORBIDDEN_IMPORTS = {"subprocess", "urllib", "http", "socket", "requests", "httpx", "shutil"}
 FORBIDDEN_CALLS = {"eval", "exec", "__import__"}
 
@@ -61,6 +64,27 @@ def _check_script_safety(tree: ast.AST, skill_dir: Path, filename: str) -> list[
                     f"{skill_dir}: forbidden call '{node.func.id}()' in {filename}:{node.lineno}"
                 )
     return errors
+
+
+def _extract_link_targets(markdown_body: str) -> list[str]:
+    """Return raw link targets from Markdown outside fenced and inline code spans."""
+    cleaned = FENCED_CODE_RE.sub("", markdown_body)
+    cleaned = INLINE_CODE_RE.sub("", cleaned)
+    targets: list[str] = []
+    for match in LINK_RE.finditer(cleaned):
+        raw = match.group(1).strip()
+        if not raw:
+            continue
+        # Strip optional title ("..." or '...') after whitespace.
+        raw = re.split(r'\s+["\']', raw, maxsplit=1)[0].strip()
+        # Strip angle brackets used for paths with spaces.
+        if raw.startswith("<") and raw.endswith(">"):
+            raw = raw[1:-1].strip()
+        # Strip fragment and query string.
+        raw = raw.split("#", 1)[0].split("?", 1)[0].strip()
+        if raw:
+            targets.append(raw)
+    return targets
 
 
 def _unquote(value: str) -> str:
@@ -94,6 +118,8 @@ def parse_frontmatter(text: str) -> tuple[dict[str, object], str]:
         value = value.strip()
 
         if indent == 0:
+            if key in data:
+                raise ValueError(f"Duplicate frontmatter key: {key!r}")
             if value == "":
                 data[key] = {}
                 current_map = key
@@ -101,6 +127,8 @@ def parse_frontmatter(text: str) -> tuple[dict[str, object], str]:
                 data[key] = _unquote(value)
                 current_map = None
         elif current_map is not None and isinstance(data[current_map], dict):
+            if key in data[current_map]:
+                raise ValueError(f"Duplicate frontmatter key in {current_map!r}: {key!r}")
             data[current_map][key] = _unquote(value)
         else:
             raise ValueError(f"Unexpected indented line in frontmatter: {raw_line!r}")
@@ -116,7 +144,10 @@ def validate_skill(skill_dir: Path) -> list[str]:
     if not skill_md.is_file():
         return [f"{skill_dir}: missing SKILL.md"]
 
-    text = skill_md.read_text(encoding="utf-8")
+    try:
+        text = skill_md.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        return [f"{skill_dir}: SKILL.md is not valid UTF-8: {exc.reason}"]
     line_count = len(text.splitlines())
     if line_count > MAX_SKILL_LINES:
         errors.append(f"{skill_dir}: SKILL.md has {line_count} lines (max {MAX_SKILL_LINES})")
@@ -141,6 +172,13 @@ def validate_skill(skill_dir: Path) -> list[str]:
         errors.append(f"{skill_dir}: missing required frontmatter field 'description'")
     elif len(description) > MAX_DESC_LEN:
         errors.append(f"{skill_dir}: 'description' exceeds {MAX_DESC_LEN} chars")
+
+    if "compatibility" in meta:
+        compatibility = meta.get("compatibility")
+        if not isinstance(compatibility, str):
+            errors.append(f"{skill_dir}: 'compatibility' must be a string")
+        elif len(compatibility) > MAX_COMPAT_LEN:
+            errors.append(f"{skill_dir}: 'compatibility' exceeds {MAX_COMPAT_LEN} chars")
 
     skill_meta = meta.get("metadata")
     if not isinstance(skill_meta, dict):
@@ -171,11 +209,17 @@ def validate_skill(skill_dir: Path) -> list[str]:
         if not (skill_dir / rel_path).is_file():
             errors.append(f"{skill_dir}: missing required file '{rel_path}'")
 
-    for match in LINK_RE.finditer(body):
-        target = match.group(1).strip()
-        if not target or target.startswith(("http://", "https://", "mailto:")):
+    skill_root = skill_dir.resolve()
+    for target in _extract_link_targets(body):
+        if target.startswith(("http://", "https://", "mailto:")):
             continue
-        if not (skill_dir / target).exists():
+        resolved = (skill_dir / target).resolve()
+        try:
+            resolved.relative_to(skill_root)
+        except ValueError:
+            errors.append(f"{skill_dir}: relative link '{target}' escapes skill directory")
+            continue
+        if not resolved.exists():
             errors.append(f"{skill_dir}: broken relative link '{target}' in SKILL.md")
 
     scripts_dir = skill_dir / "scripts"
