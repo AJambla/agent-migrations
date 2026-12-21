@@ -64,9 +64,17 @@ metadata:                    # REQUIRED mapping
 - `severity`: `"error"` (blocks `verify.py`) or `"warning"` (advisory).
 - `snippet`: Trimmed matching source line (truncated if overly long).
 
-## 4. Future Generated Index Schema (`catalog.json`, v0.2)
+## 4. Generated Index Schema (`catalog.json`)
 
-Generated deterministically by CI from all validated `SKILL.md` files (never hand-edited):
+Run `python scripts/build_catalog.py` for JSON on stdout or add `--output catalog.json`
+to save it. The generator validates the published skills, omits the template and
+sorts entries by ID. CI compares the two output modes in a temporary directory.
+
+For reproducible builds, `generated_at` uses midnight UTC on the latest
+`last_verified` date (the Unix epoch for an empty catalog). Rule counts come
+from the detector's literal `RULES` declaration without executing the detector.
+
+Example entry:
 
 ```json
 {
@@ -82,7 +90,7 @@ Generated deterministically by CI from all validated `SKILL.md` files (never han
       "risk_level": "medium",
       "last_verified": "2026-12-21",
       "has_fixtures": true,
-      "rule_count": 10,
+      "rule_count": 16,
       "path": "skills/python/pydantic-v1-to-v2"
     }
   ]
@@ -92,4 +100,4 @@ Generated deterministically by CI from all validated `SKILL.md` files (never han
 ## 5. Data Integrity Guarantees
 - Every PR modifying `skills/` runs `scripts/validate_skills.py` to enforce schema conformance.
 - Every Tier 3 skill maps 1:1 to `fixtures/<name>/before/` and `fixtures/<name>/expected/`.
-- Future `catalog.json` is strictly derived (read-only artifact), avoiding merge conflicts.
+- Generate `catalog.json` on demand and keep the derived file out of version control.
