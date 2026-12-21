@@ -25,7 +25,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Validate skill packages
-        run: python scripts/validate_skills.py
+        run: python scripts/validate_skills.py --include-template
 
       - name: Run unit & fixture tests
         run: python -m unittest discover -s tests -v
