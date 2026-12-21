@@ -44,6 +44,21 @@ class TestSkillFixtures(unittest.TestCase):
                     result = _run(scripts / "verify.py", tmp)
                     self.assertEqual(result.returncode, status, result.stdout + result.stderr)
 
+    def test_pydantic_extra_v1_methods(self) -> None:
+        scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
+        before = ROOT / "fixtures/pydantic-v1-to-v2/before"
+        report = _run(scripts / "detect.py", str(before), "--json")
+        by_rule = {f["rule_id"]: f["severity"] for f in json.loads(report.stdout)["findings"]}
+        for rule_id, severity in (
+            ("PYD-011", "error"),
+            ("PYD-012", "error"),
+            ("PYD-013", "error"),
+            ("PYD-014", "warning"),
+            ("PYD-015", "warning"),
+            ("PYD-016", "warning"),
+        ):
+            self.assertEqual(by_rule.get(rule_id), severity)
+
     def test_react_string_refs(self) -> None:
         scripts = ROOT / "skills/js/react-18-to-19/scripts"
         before = ROOT / "fixtures/react-18-to-19/before"
