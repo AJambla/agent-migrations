@@ -1,3 +1,6 @@
+> **Important:** Open all pull requests against **`develop`** (not `main`).
+> `main` is the default branch for major releases only and receives updates from `develop`.
+
 ## Summary
 
 - **Contribution Tier:** Tier 1 (Gotcha-only) / Tier 2 (New Skill) / Tier 3 (Fixture-backed Gold)
