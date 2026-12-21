@@ -4,13 +4,31 @@
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 from pathlib import Path
 import re
 import sys
 
 SKILL_NAME = "example-migration"
-IGNORE_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".next"}
+IGNORE_DIRS = {
+    ".git",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "dist",
+    "build",
+    ".next",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".tox",
+    ".turbo",
+    "coverage",
+    "out",
+    ".svelte-kit",
+}
 EXTENSIONS = {".py"}
 
 # Each rule: (rule_id, severity, regex, message, replacement)
@@ -25,16 +43,37 @@ RULES: list[tuple[str, str, re.Pattern[str], str, str]] = [
 ]
 
 
-def scan_target(target: Path) -> tuple[int, list[dict[str, object]]]:
+def _is_excluded(rel_path: Path, excludes: list[str]) -> bool:
+    if not excludes:
+        return False
+    rel_posix = rel_path.as_posix()
+    for raw in excludes:
+        pattern = raw.replace("\\", "/").strip("/")
+        if not pattern:
+            continue
+        if any(fnmatch.fnmatch(part, pattern) for part in rel_path.parts):
+            return True
+        if fnmatch.fnmatch(rel_posix, pattern) or fnmatch.fnmatch(rel_posix, f"{pattern}/*"):
+            return True
+        if rel_posix.startswith(f"{pattern}/"):
+            return True
+    return False
+
+
+def scan_target(target: Path, excludes: list[str] | None = None) -> tuple[int, list[dict[str, object]]]:
     files_scanned = 0
     findings: list[dict[str, object]] = []
+    exclude_patterns = excludes or []
     for path in sorted(target.rglob("*")):
-        if any(part in IGNORE_DIRS for part in path.relative_to(target).parts):
+        rel_path = path.relative_to(target)
+        if any(part in IGNORE_DIRS for part in rel_path.parts):
+            continue
+        if _is_excluded(rel_path, exclude_patterns):
             continue
         if not path.is_file() or path.suffix not in EXTENSIONS:
             continue
         files_scanned += 1
-        rel = path.relative_to(target).as_posix()
+        rel = rel_path.as_posix()
         text = path.read_text(encoding="utf-8", errors="ignore")
         for line_no, line in enumerate(text.splitlines(), start=1):
             for rule_id, severity, pattern, message, replacement in RULES:
@@ -81,6 +120,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=f"Detect deprecated patterns for {SKILL_NAME}.")
     parser.add_argument("target", nargs="?", default=".", help="Target directory to scan")
     parser.add_argument("--json", action="store_true", help="Emit JSON report to stdout")
+    parser.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        metavar="PATTERN",
+        help="Exclude a directory name or glob pattern (repeatable)",
+    )
     args = parser.parse_args(argv)
 
     target = Path(args.target)
@@ -88,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: target directory not found: {target}", file=sys.stderr)
         return 2
 
-    files_scanned, findings = scan_target(target)
+    files_scanned, findings = scan_target(target, excludes=args.exclude)
     emit_report(target, files_scanned, findings, args.json)
     return 1 if findings else 0
 

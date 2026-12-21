@@ -18,6 +18,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=f"Verify migration completion for {SKILL_NAME}.")
     parser.add_argument("target", nargs="?", default=".", help="Target directory to verify")
     parser.add_argument("--json", action="store_true", help="Emit JSON report to stdout")
+    parser.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        metavar="PATTERN",
+        help="Exclude a directory name or glob pattern (repeatable)",
+    )
     args = parser.parse_args(argv)
 
     target = Path(args.target)
@@ -25,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: target directory not found: {target}", file=sys.stderr)
         return 2
 
-    files_scanned, findings = scan_target(target)
+    files_scanned, findings = scan_target(target, excludes=args.exclude)
     emit_report(target, files_scanned, findings, args.json)
     has_errors = any(f["severity"] == "error" for f in findings)
     return 1 if has_errors else 0

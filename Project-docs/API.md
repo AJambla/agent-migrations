@@ -40,13 +40,14 @@ def validate_repo(skills_root: Path, include_template: bool = False) -> list[str
 
 ### CLI Signature
 ```bash
-python skills/<eco>/<name>/scripts/detect.py [TARGET_DIR] [--json]
+python skills/<eco>/<name>/scripts/detect.py [TARGET_DIR] [--json] [--exclude PATTERN]...
 ```
 
 | Argument / Flag | Default | Description |
 | :--- | :--- | :--- |
 | `TARGET_DIR` | `.` | Path to the repository or subdirectory to scan. |
 | `--json` | `False` | Emit machine-readable JSON to `stdout` (see `Project-docs/Database.md` §3). |
+| `--exclude` | `[]` | Repeatable directory name or glob pattern to exclude from scanning. |
 
 ### Exit Codes
 | Code | Meaning |
@@ -61,13 +62,14 @@ python skills/<eco>/<name>/scripts/detect.py [TARGET_DIR] [--json]
 
 ### CLI Signature
 ```bash
-python skills/<eco>/<name>/scripts/verify.py [TARGET_DIR] [--json]
+python skills/<eco>/<name>/scripts/verify.py [TARGET_DIR] [--json] [--exclude PATTERN]...
 ```
 
 | Argument / Flag | Default | Description |
 | :--- | :--- | :--- |
 | `TARGET_DIR` | `.` | Path to the migrated repository or subdirectory to verify. |
 | `--json` | `False` | Emit machine-readable JSON to `stdout`. |
+| `--exclude` | `[]` | Repeatable directory name or glob pattern to exclude from verification. |
 
 ### Exit Codes
 | Code | Meaning |
@@ -80,7 +82,7 @@ python skills/<eco>/<name>/scripts/verify.py [TARGET_DIR] [--json]
 
 ## 4. Standard Rule Behavior Contract
 - Both `detect.py` and `verify.py` **must be read-only** (never mutate target files).
-- Both **must ignore** standard generated/dependency directories: `.git`, `node_modules`, `.venv`, `venv`, `__pycache__`, `dist`, `build`, `.next`.
+- Both **must ignore** standard generated/dependency/cache directories: `.git`, `node_modules`, `.venv`, `venv`, `__pycache__`, `dist`, `build`, `.next`, `.pytest_cache`, `.mypy_cache`, `.ruff_cache`, `.tox`, `.turbo`, `coverage`, `out`, `.svelte-kit`, plus any patterns passed via `--exclude`.
 - Both **must scan only** ecosystem-appropriate extensions (e.g., `.py` for Python skills; `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs` for JS/TS skills).
 - Both **must handle UTF-8** with `errors="ignore"` fallback so binary-ish or legacy-encoded files never crash a scan.
 
