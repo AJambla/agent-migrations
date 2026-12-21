@@ -105,7 +105,7 @@ def validate_skill(skill_dir: Path) -> list[str]:
     else:
         if len(name) > MAX_NAME_LEN or not KEBAB_RE.match(name):
             errors.append(f"{skill_dir}: 'name' must be kebab-case <= {MAX_NAME_LEN} chars (got {name!r})")
-        if name != skill_dir.name:
+        if skill_dir.name != "_template" and name != skill_dir.name:
             errors.append(f"{skill_dir}: 'name' ({name!r}) does not match folder name ({skill_dir.name!r})")
 
     description = meta.get("description")
