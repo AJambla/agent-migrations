@@ -117,6 +117,68 @@ class TestSkillFixtures(unittest.TestCase):
             payload = json.loads(res.stdout)
             self.assertEqual(payload["summary"]["files_scanned"], 0)
 
+    def test_extended_ignore_dirs_are_skipped(self) -> None:
+        extra_dirs = (
+            ".pytest_cache",
+            ".mypy_cache",
+            ".ruff_cache",
+            ".tox",
+            ".turbo",
+            "coverage",
+            "out",
+            ".svelte-kit",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in extra_dirs:
+                target = Path(tmp) / name
+                target.mkdir(parents=True)
+                (target / "old.py").write_text("m.dict()\n", encoding="utf-8")
+                (target / "old.jsx").write_text("ReactDOM.render(<App />, el);\n", encoding="utf-8")
+            for skill_dir in (
+                ROOT / "skills/python/pydantic-v1-to-v2",
+                ROOT / "skills/js/react-18-to-19",
+                ROOT / "skills/_template",
+            ):
+                with self.subTest(skill=skill_dir.name):
+                    res = _run(skill_dir / "scripts/detect.py", tmp, "--json")
+                    self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+                    payload = json.loads(res.stdout)
+                    self.assertEqual(payload["summary"]["files_scanned"], 0)
+
+    def test_exclude_flag_skips_matching_dirs_and_globs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            vendor = root / "vendor"
+            vendor.mkdir()
+            (vendor / "legacy.py").write_text("m.dict()\n", encoding="utf-8")
+            gen = root / "src" / "generated"
+            gen.mkdir(parents=True)
+            (gen / "schema.py").write_text("m.dict()\n", encoding="utf-8")
+            active = root / "src" / "app.py"
+            active.write_text("x = 1\n", encoding="utf-8")
+
+            detect = ROOT / "skills/python/pydantic-v1-to-v2/scripts/detect.py"
+            verify = ROOT / "skills/python/pydantic-v1-to-v2/scripts/verify.py"
+
+            for script in (detect, verify):
+                with self.subTest(script=script.name):
+                    res_unfiltered = _run(script, tmp, "--json")
+                    self.assertEqual(res_unfiltered.returncode, 1, res_unfiltered.stdout)
+
+                    res_filtered = _run(
+                        script,
+                        tmp,
+                        "--json",
+                        "--exclude",
+                        "vendor",
+                        "--exclude",
+                        "src/gen*",
+                    )
+                    self.assertEqual(res_filtered.returncode, 0, res_filtered.stdout + res_filtered.stderr)
+                    payload = json.loads(res_filtered.stdout)
+                    self.assertEqual(payload["summary"]["files_scanned"], 1)
+                    self.assertEqual(payload["findings"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
