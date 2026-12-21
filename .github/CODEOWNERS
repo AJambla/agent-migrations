@@ -1,2 +1,9 @@
-# Default maintainers for all files in agent-migrations.
+# Default maintainers
 * @AJambla
+
+README.md @AJambla
+CONTRIBUTING.md @AJambla
+AGENTS.md @AJambla
+SECURITY.md @AJambla
+.github/ @AJambla
+scripts/ @AJambla
