@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Single-command local and CI validation gate for agent-migrations.
+
+Runs the exact same checks as `.github/workflows/validate.yml`:
+1. `scripts/validate_skills.py --include-template`
+2. `scripts/check_repo.py`
+3. `python -m unittest discover -s tests -v`
+4. Optional `--clean-tree` verification that no check mutated the repository.
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _run(label: str, cmd: list[str]) -> int:
+    print(f"\n==> {label}")
+    proc = subprocess.run(cmd, cwd=ROOT)
+    return proc.returncode
+
+
+def _git_status() -> str:
+    proc = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return proc.stdout
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run all local/CI validation checks.")
+    parser.add_argument(
+        "--clean-tree",
+        action="store_true",
+        help="Fail if checks modify or create files in the working tree.",
+    )
+    args = parser.parse_args(argv)
+
+    before = _git_status() if args.clean_tree else None
+
+    steps = [
+        ("Validate skill packages", [sys.executable, "scripts/validate_skills.py", "--include-template"]),
+        ("Check workflow pins & README skill sync", [sys.executable, "scripts/check_repo.py"]),
+        ("Run unit & fixture tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"]),
+    ]
+
+    for label, cmd in steps:
+        rc = _run(label, cmd)
+        if rc != 0:
+            print(f"\nFAILED: {label} (exit {rc})", file=sys.stderr)
+            return rc
+
+    if args.clean_tree:
+        after = _git_status()
+        if after != before:
+            print("\nFAILED: checks modified the working tree:", file=sys.stderr)
+            print(after, file=sys.stderr)
+            return 1
+        print("\n==> Clean-tree check: OK (no files created or modified)")
+
+    print("\nALL CHECKS PASSED")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

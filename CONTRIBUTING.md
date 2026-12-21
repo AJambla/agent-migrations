@@ -24,6 +24,8 @@ Include minimal sample projects under `fixtures/<skill-name>/before/` and `fixtu
 - `verify.py before/` exits `1`.
 - `verify.py expected/` exits `0`.
 
+**Hand-verified truth rule:** Write and review `fixtures/<skill-name>/expected/` and rule assertions directly against the **official upstream migration guide** — never generate expected results simply by accepting the scanner's own output.
+
 ## Provenance Rule
 
 Every breaking change and gotcha **must** include:
@@ -34,10 +36,21 @@ Every breaking change and gotcha **must** include:
 
 - Target all pull requests against **`develop`** (not `main`).
 - `main` is reserved for major releases and receives updates merged from `develop`.
+- Keep at most **2 open pull requests** at a time per contributor (maintainers and bots are exempt). Additional PRs are automatically closed by CI until an existing one is merged or closed.
+- Add a short credit line to `CHANGELOG.md` under `[Unreleased]` (e.g., `- Add gotcha for X by @username in #PR`).
 
 ## Local Checks
 
+Run the exact same gate CI runs with a single command:
+
 ```bash
-python scripts/validate_skills.py
+python -B scripts/ci_check.py --clean-tree
+```
+
+Individual checks:
+
+```bash
+python scripts/validate_skills.py --include-template
+python scripts/check_repo.py
 python -m unittest discover -s tests -v
 ```

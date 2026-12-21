@@ -1,0 +1,5 @@
+{
+  "$comment": "Registry of pinned open-source repositories for out-of-sample false-positive sweeps (xrepo-style). Entries are intentionally empty until the v0.2/v0.3 benchmark harness lands.",
+  "schema_version": 1,
+  "repos": []
+}
