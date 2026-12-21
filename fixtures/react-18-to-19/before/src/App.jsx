@@ -4,7 +4,12 @@ import { useFormState } from "react-dom";
 
 function Form({ action }) {
   const [state, formAction] = useFormState(action, null);
-  return <form action={formAction}>{state}</form>;
+  return (
+    <form action={formAction}>
+      <input ref="emailInput" />
+      {state}
+    </form>
+  );
 }
 
 const rootEl = document.getElementById("root");

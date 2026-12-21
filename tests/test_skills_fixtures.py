@@ -44,6 +44,27 @@ class TestSkillFixtures(unittest.TestCase):
                     result = _run(scripts / "verify.py", tmp)
                     self.assertEqual(result.returncode, status, result.stdout + result.stderr)
 
+    def test_react_string_refs(self) -> None:
+        scripts = ROOT / "skills/js/react-18-to-19/scripts"
+        before = ROOT / "fixtures/react-18-to-19/before"
+        report = _run(scripts / "detect.py", str(before), "--json")
+        string_refs = [f for f in json.loads(report.stdout)["findings"] if f["rule_id"] == "R19-011"]
+        self.assertEqual(len(string_refs), 1)
+        self.assertEqual(string_refs[0]["severity"], "error")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for source, status in (
+                ('<input ref="myInput" />', 1),
+                ("<input ref='myInput' />", 1),
+                ("this.refs.myInput.focus();", 1),
+                ('// <input ref="commentedOut" />', 0),
+                ("<input ref={inputRef} />", 0),
+            ):
+                with self.subTest(source=source):
+                    (Path(tmp) / "Comp.jsx").write_text(source, encoding="utf-8")
+                    result = _run(scripts / "verify.py", tmp)
+                    self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+
     def assert_scan_report(self, script: Path, skill_name: str, target: Path) -> None:
         result = _run(script, str(target), "--json")
         self.assertTrue(result.stdout, result.stderr)
