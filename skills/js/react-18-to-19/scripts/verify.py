@@ -17,7 +17,8 @@ from detect import SKILL_NAME, emit_report, scan_target  # noqa: E402
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=f"Verify migration completion for {SKILL_NAME}.")
     parser.add_argument("target", nargs="?", default=".", help="Target directory to verify")
-    parser.add_argument("--json", action="store_true", help="Emit JSON report to stdout")
+    parser.add_argument("--format", choices=("text", "json"), default=None, help="Output format (default: text)")
+    parser.add_argument("--json", action="store_true", help="Alias for --format json")
     parser.add_argument(
         "--exclude",
         action="append",
@@ -33,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     files_scanned, findings = scan_target(target, excludes=args.exclude)
-    emit_report(target, files_scanned, findings, args.json)
+    emit_report(target, files_scanned, findings, args.json if args.format is None else args.format == "json")
     has_errors = any(f["severity"] == "error" for f in findings)
     return 1 if has_errors else 0
 
