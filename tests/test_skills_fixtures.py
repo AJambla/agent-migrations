@@ -289,5 +289,30 @@ class TestSkillFixtures(unittest.TestCase):
                     self.assertGreaterEqual(json.loads(res.stdout)["summary"]["errors"], 1)
 
 
+
+    def test_severity_filter_and_quiet_mode(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sample = Path(tmp) / "models.py"
+            sample.write_text("# comment about __fields__\n", encoding="utf-8")
+            detect = ROOT / "skills/python/pydantic-v1-to-v2/scripts/detect.py"
+            verify = ROOT / "skills/python/pydantic-v1-to-v2/scripts/verify.py"
+
+            # Warning-only file returns 1 with --severity all, 0 with --severity error
+            res_all = _run(detect, tmp, "--json", "--severity", "all")
+            self.assertEqual(res_all.returncode, 1, res_all.stdout)
+            res_err = _run(detect, tmp, "--json", "--severity", "error")
+            self.assertEqual(res_err.returncode, 0, res_err.stdout)
+            self.assertEqual(json.loads(res_err.stdout)["findings"], [])
+
+            # --quiet suppresses stdout while preserving exit codes
+            res_q_detect = _run(detect, tmp, "--quiet")
+            self.assertEqual(res_q_detect.returncode, 1)
+            self.assertEqual(res_q_detect.stdout, "")
+
+            res_q_verify = _run(verify, tmp, "--quiet", "--severity", "error")
+            self.assertEqual(res_q_verify.returncode, 0)
+            self.assertEqual(res_q_verify.stdout, "")
+
+
 if __name__ == "__main__":
     unittest.main()

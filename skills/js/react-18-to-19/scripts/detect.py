@@ -209,6 +209,17 @@ def main(argv: list[str] | None = None) -> int:
         metavar="PATTERN",
         help="Exclude a directory name or glob pattern (repeatable)",
     )
+    parser.add_argument(
+        "--severity",
+        choices=("all", "error"),
+        default="all",
+        help="Filter reported findings by severity (default: all)",
+    )
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="Suppress report output and rely on exit codes",
+    )
     args = parser.parse_args(argv)
 
     target = Path(args.target)
@@ -217,7 +228,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     files_scanned, findings = scan_target(target, excludes=args.exclude)
-    emit_report(target, files_scanned, findings, args.json if args.format is None else args.format == "json")
+    if args.severity == "error":
+        findings = [f for f in findings if f["severity"] == "error"]
+    if not args.quiet:
+        emit_report(target, files_scanned, findings, args.json if args.format is None else args.format == "json")
     return 1 if findings else 0
 
 
