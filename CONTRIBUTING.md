@@ -30,6 +30,11 @@ Every breaking change and gotcha **must** include:
 1. Affected version range (e.g., `pydantic 1.x → 2.x`).
 2. A link to the official migration guide, changelog, or release notes.
 
+## Branching & Pull Requests
+
+- Target all pull requests against **`develop`** (not `main`).
+- `main` is reserved for major releases and receives updates merged from `develop`.
+
 ## Local Checks
 
 ```bash
