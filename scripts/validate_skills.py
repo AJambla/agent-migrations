@@ -87,6 +87,31 @@ def _extract_link_targets(markdown_body: str) -> list[str]:
     return targets
 
 
+FORBIDDEN_TOP_LEVEL_MODULES = {"skills", "scripts"}
+
+
+def _check_self_containment(tree: ast.AST, skill_dir: Path, filename: str) -> list[str]:
+    """Reject cross-directory relative imports or repo-level module imports."""
+    errors: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            if node.level > 0:
+                errors.append(
+                    f"{skill_dir}: forbidden relative import in {filename}:{node.lineno} (skills must be self-contained)"
+                )
+            elif node.module and node.module.split(".", 1)[0] in FORBIDDEN_TOP_LEVEL_MODULES:
+                errors.append(
+                    f"{skill_dir}: cross-directory import from '{node.module}' in {filename}:{node.lineno}"
+                )
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name.split(".", 1)[0] in FORBIDDEN_TOP_LEVEL_MODULES:
+                    errors.append(
+                        f"{skill_dir}: cross-directory import '{alias.name}' in {filename}:{node.lineno}"
+                    )
+    return errors
+
+
 def _unquote(value: str) -> str:
     value = value.strip()
     if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
@@ -230,6 +255,7 @@ def validate_skill(skill_dir: Path) -> list[str]:
                 # Parsing alone accepts invalid constructs such as a top-level return.
                 compile(tree, str(py_file), "exec")
                 errors.extend(_check_script_safety(tree, skill_dir, py_file.name))
+                errors.extend(_check_self_containment(tree, skill_dir, py_file.name))
             except SyntaxError as exc:
                 errors.append(f"{skill_dir}: Python syntax error in {py_file.name}: {exc.msg}")
 
