@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to `agent-migrations` are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and contributor credit uses `- Description by @username in #PR`.
+
+## [Unreleased]
+
+### Added
+- Governance and trust files: `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `KNOWN_LIMITATIONS.md`, `.github/CODEOWNERS`, `.github/MERGE_CHECKLIST.md`, and `.github/dependabot.yml`
+- Single-command local/CI runner (`scripts/ci_check.py`) and repository hygiene checker (`scripts/check_repo.py`) covering SHA-pinned workflows and `README.md` skill-table sync
+- Out-of-sample real-repo manifest placeholder (`fixtures/xrepo-manifest.json`)
+- Automated `develop` ← `main` sync workflow (`.github/workflows/sync-develop-main.yml`)
+- Open PR limit workflow (`.github/workflows/limit-open-prs.yml`)
+- Unit tests for scanner rule metadata in `tests/test_rule_metadata.py` by @AnkitPorwal04 in #60
+- First-time and returning contributor greeting workflow (`.github/workflows/greet-first-time-contributor.yml`)
+
+### Changed
+- Pinned all GitHub Actions in `.github/workflows/*.yml` to full commit SHAs
+- Updated `.github/workflows/validate.yml` to run `scripts/ci_check.py` with clean-tree verification
+- Updated `.github/pull_request_template.md` with contributor credit, changelog line, and risk/false-positive impact fields
+- Updated `CONTRIBUTING.md` to require hand-verified fixtures for Tier 3 Gold PRs
+
+## [0.1.0] - Initial Release
+
+### Added
+- Self-contained, stdlib-only migration skills:
+  - `skills/python/pydantic-v1-to-v2`
+  - `skills/js/react-18-to-19`
+- Skill validator (`scripts/validate_skills.py`) and fixture-backed unit tests (`tests/test_validate_skills.py`, `tests/test_skills_fixtures.py`)
+- Reusable skill template (`skills/_template/`)

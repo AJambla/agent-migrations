@@ -119,7 +119,8 @@ def emit_report(target: Path, files_scanned: int, findings: list[dict[str, objec
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=f"Detect deprecated patterns for {SKILL_NAME}.")
     parser.add_argument("target", nargs="?", default=".", help="Target directory to scan")
-    parser.add_argument("--json", action="store_true", help="Emit JSON report to stdout")
+    parser.add_argument("--format", choices=("text", "json"), default=None, help="Output format (default: text)")
+    parser.add_argument("--json", action="store_true", help="Alias for --format json")
     parser.add_argument(
         "--exclude",
         action="append",
@@ -135,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     files_scanned, findings = scan_target(target, excludes=args.exclude)
-    emit_report(target, files_scanned, findings, args.json)
+    emit_report(target, files_scanned, findings, args.json if args.format is None else args.format == "json")
     return 1 if findings else 0
 
 

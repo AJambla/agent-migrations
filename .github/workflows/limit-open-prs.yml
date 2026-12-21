@@ -1,0 +1,85 @@
+name: Limit Open PRs Per User
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: limit-open-prs-${{ github.event.pull_request.user.login }}
+  cancel-in-progress: false
+
+env:
+  MAX_OPEN_PRS: "2"
+
+jobs:
+  check-pr-limit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce max open PRs per author
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const maxOpenPRs = Number(process.env.MAX_OPEN_PRS);
+            const exemptAssociations = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+            const allowedUsers = new Set([]); // Optional explicit username exemptions
+
+            const pr = context.payload.pull_request;
+            const author = pr.user.login;
+            const prNumber = pr.number;
+
+            if (
+              pr.user.type === 'Bot' ||
+              exemptAssociations.has(pr.author_association) ||
+              allowedUsers.has(author)
+            ) {
+              core.info(`Skipping PR #${prNumber}: @${author} is exempt.`);
+              return;
+            }
+
+            const { owner, repo } = context.repo;
+            const openPRs = await github.paginate(github.rest.pulls.list, {
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100,
+            });
+
+            const userOpenPRs = openPRs.filter(
+              (openPR) => openPR.user && openPR.user.login === author
+            );
+
+            core.info(`@${author} currently has ${userOpenPRs.length} open PR(s) (limit: ${maxOpenPRs}).`);
+
+            if (userOpenPRs.length <= maxOpenPRs) {
+              return;
+            }
+
+            const otherPRLinks = userOpenPRs
+              .filter((openPR) => openPR.number !== prNumber)
+              .map((openPR) => `#${openPR.number}`)
+              .join(', ');
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: prNumber,
+              body: [
+                `Thanks for contributing, @${author}!`,
+                ``,
+                `To keep reviews manageable, each contributor is limited to **${maxOpenPRs} open pull requests** at a time.`,
+                `You currently have other open PRs: ${otherPRLinks}.`,
+                ``,
+                `This PR has been closed automatically. Please reopen it once one of your existing PRs is merged or closed.`,
+              ].join('\n'),
+            });
+
+            await github.rest.pulls.update({
+              owner,
+              repo,
+              pull_number: prNumber,
+              state: 'closed',
+            });

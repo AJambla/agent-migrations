@@ -47,6 +47,20 @@ def _write_valid_skill(root: Path, name: str = "sample-migration", skill_md: str
 
 
 class TestValidateSkills(unittest.TestCase):
+    def test_metadata_values_and_read_only_syntax_check(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = _write_valid_skill(Path(tmp))
+            for risk in ("low", "medium", "high"):
+                (skill / "SKILL.md").write_text(VALID_SKILL_MD.replace("medium", risk), encoding="utf-8")
+                self.assertEqual(validate_skill(skill), [])
+            self.assertFalse((skill / "scripts/__pycache__").exists())
+            for key, old, bad in (("risk_level", "medium", "unknown"),
+                                  ("last_verified", "2026-12-21", "2026-02-30"),
+                                  ("last_verified", "2026-12-21", "20261221")):
+                with self.subTest(value=bad):
+                    (skill / "SKILL.md").write_text(VALID_SKILL_MD.replace(old, bad), encoding="utf-8")
+                    self.assertTrue(any(key in e for e in validate_skill(skill)))
+
     def test_parse_frontmatter_handles_quotes_colons_and_metadata(self) -> None:
         text = (
             "---\n"
