@@ -31,6 +31,8 @@ metadata:                    # REQUIRED mapping
 
 ## 3. Scan Finding Schema (`detect.py --json` / `verify.py --json`)
 
+> For the full canonical specification (constraints, exit codes, CLI flags, and precedence rules), see [docs/scanner-schema.md](../docs/scanner-schema.md).
+
 ```json
 {
   "skill": "pydantic-v1-to-v2",
