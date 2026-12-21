@@ -1,3 +1,4 @@
+import importlib.util
 import json
 from pathlib import Path
 import subprocess
@@ -211,6 +212,29 @@ class TestSkillFixtures(unittest.TestCase):
                     payload = json.loads(res_filtered.stdout)
                     self.assertEqual(payload["summary"]["files_scanned"], 1)
                     self.assertEqual(payload["findings"], [])
+
+    def test_verify_imports_are_isolated_in_process(self) -> None:
+        orig_path = list(sys.path)
+        loaded = {}
+        for name, path in (
+            ("pydantic-v1-to-v2", ROOT / "skills/python/pydantic-v1-to-v2/scripts/verify.py"),
+            ("react-18-to-19", ROOT / "skills/js/react-18-to-19/scripts/verify.py"),
+            ("example-migration", ROOT / "skills/_template/scripts/verify.py"),
+        ):
+            spec = importlib.util.spec_from_file_location(f"verify_{name.replace('-', '_')}", path)
+            assert spec is not None and spec.loader is not None
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            loaded[name] = mod.SKILL_NAME
+        self.assertEqual(
+            loaded,
+            {
+                "pydantic-v1-to-v2": "pydantic-v1-to-v2",
+                "react-18-to-19": "react-18-to-19",
+                "example-migration": "example-migration",
+            },
+        )
+        self.assertEqual(sys.path, orig_path)
 
 
 if __name__ == "__main__":
