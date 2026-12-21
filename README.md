@@ -138,6 +138,18 @@ Fork the repository, branch from **`develop`**, and open all pull requests again
 
 ---
 
+## Troubleshooting & FAQ
+
+- **Scanner exit codes (`0`, `1`, `2`):**
+  - `0`: clean — no findings for `detect.py`, or zero `error`-severity findings for `verify.py` (advisory `warning` findings are allowed by `verify.py`).
+  - `1`: findings remain — review the reported `rule_id`, line, and `replacement` suggestion (or pass `--format json` for structured output).
+  - `2`: target directory does not exist or could not be accessed.
+- **Windows PowerShell 5.1 notes:** Use `;` instead of `&&` when chaining commands, and pass UTF-8 encoding (`-Encoding UTF8`) when redirecting or writing files.
+- **Installing a single skill:** `npx skills add <owner>/agent-migrations --skill <skill-name>` copies only that self-contained skill folder (`SKILL.md`, `references/`, `scripts/`).
+- **Testing locally before opening a PR against `develop`:** Run `python -B scripts/ci_check.py --clean-tree` (or `python scripts/validate_skills.py --include-template` and `python -m unittest discover -s tests -v`).
+
+---
+
 ## License
 
 MIT License — see [LICENSE](LICENSE).
