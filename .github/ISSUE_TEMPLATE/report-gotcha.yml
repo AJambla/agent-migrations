@@ -1,0 +1,39 @@
+name: Report a Migration Gotcha
+description: Share a verified edge case or trap for an existing migration skill.
+title: "[Gotcha]: <skill-name> — <short symptom>"
+labels: ["gotcha"]
+body:
+  - type: input
+    id: skill
+    attributes:
+      label: Skill Name
+      placeholder: e.g. pydantic-v1-to-v2
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Exact Version Range
+      placeholder: e.g. pydantic 1.10 -> 2.9
+    validations:
+      required: true
+  - type: textarea
+    id: symptom
+    attributes:
+      label: Symptom & Cause
+      description: Paste the exact error or silent runtime bug and explain why it happened.
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Verified Fix (Before / After)
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Official Reference URL
+      placeholder: https://...
+    validations:
+      required: true

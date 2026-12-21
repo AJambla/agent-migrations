@@ -4,10 +4,10 @@
 
 | Phase | Name | Goal | Deliverables | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **Repo Foundation & Spec** | Initialize git, governance docs, `AGENTS.md`, `CONTRIBUTING.md`, MIT `LICENSE`, and skill template | `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `LICENSE`, `.gitignore`, `skills/_template/` | Pending |
-| **2** | **Skill Validator & CI Tests** | Zero-dependency Python validator enforcing `agentskills.io` frontmatter, 4-phase structure, link integrity, and script syntax | `scripts/validate_skills.py`, `tests/test_validate_skills.py` | Pending |
-| **3** | **Starter Migration Skills** | Ship 2 industry-grade, fixture-tested migration playbooks (one Python, one JS/TS) | `skills/python/pydantic-v1-to-v2/`, `skills/js/react-18-to-19/`, `fixtures/*`, `tests/test_skills_fixtures.py` | Pending |
-| **4** | **GitHub Actions & Community** | Automated validation CI, issue/PR templates, final verification pass | `.github/workflows/validate.yml`, `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md` | Pending |
+| **1** | **Repo Foundation & Spec** | Initialize git, governance docs, `AGENTS.md`, `CONTRIBUTING.md`, MIT `LICENSE`, and skill template | `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `LICENSE`, `.gitignore`, `skills/_template/` | Done |
+| **2** | **Skill Validator & CI Tests** | Zero-dependency Python validator enforcing `agentskills.io` frontmatter, 4-phase structure, link integrity, and script syntax | `scripts/validate_skills.py`, `tests/test_validate_skills.py` | Done |
+| **3** | **Starter Migration Skills** | Ship 2 industry-grade, fixture-tested migration playbooks (one Python, one JS/TS) | `skills/python/pydantic-v1-to-v2/`, `skills/js/react-18-to-19/`, `fixtures/*`, `tests/test_skills_fixtures.py` | Done |
+| **4** | **GitHub Actions & Community** | Automated validation CI, issue/PR templates, final verification pass | `.github/workflows/validate.yml`, `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md` | Done |
 
 ## Milestone 2: Ecosystem Expansion (v0.2)
 

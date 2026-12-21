@@ -1,9 +1,9 @@
 # Project State — agent-migrations
 
 ## Current Position
-- **Milestone:** v0.1 Working MVP
-- **Stage:** Planning complete — awaiting user review & execution method choice
-- **Active Phase:** Phase 1 (not started)
+- **Milestone:** v0.1 Working MVP — **Complete**
+- **Stage:** Verified locally (`validate_skills.py` + `unittest` passing)
+- **Active Phase:** Ready for GitHub publish or Milestone 2 (Phase 5)
 
 ## Key Context
 - Workspace: `d:\OpenSource\Migration Skill` (currently empty; git not initialized yet)

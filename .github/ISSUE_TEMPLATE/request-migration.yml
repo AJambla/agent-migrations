@@ -1,0 +1,33 @@
+name: Request a Migration Skill
+description: Suggest a major framework or library upgrade playbook for agent-migrations.
+title: "[Migration]: <package> <from> -> <to>"
+labels: ["migration-request"]
+body:
+  - type: input
+    id: ecosystem
+    attributes:
+      label: Ecosystem
+      placeholder: python, js, go, rust
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Package & Version Jump
+      placeholder: e.g. tailwindcss 3.x -> 4.x
+    validations:
+      required: true
+  - type: input
+    id: official_guide
+    attributes:
+      label: Official Migration Guide URL
+      placeholder: https://...
+    validations:
+      required: true
+  - type: textarea
+    id: pain_points
+    attributes:
+      label: Common Agent Failure Modes / Breaking Changes
+      description: List deprecated APIs agents keep hallucinating or tricky runtime changes.
+    validations:
+      required: true
