@@ -11,7 +11,9 @@ import re
 import sys
 
 KEBAB_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-LINK_RE = re.compile(r"\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)")
+FENCED_CODE_RE = re.compile(r"(```|~~~).*?\1", re.DOTALL)
+INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 REQUIRED_FILES = (
     "scripts/detect.py",
     "scripts/verify.py",
@@ -34,6 +36,27 @@ PHASE_CHECKS = (
 MAX_SKILL_LINES = 200
 MAX_NAME_LEN = 64
 MAX_DESC_LEN = 1024
+
+
+def _extract_link_targets(markdown_body: str) -> list[str]:
+    """Return raw link targets from Markdown outside fenced and inline code spans."""
+    cleaned = FENCED_CODE_RE.sub("", markdown_body)
+    cleaned = INLINE_CODE_RE.sub("", cleaned)
+    targets: list[str] = []
+    for match in LINK_RE.finditer(cleaned):
+        raw = match.group(1).strip()
+        if not raw:
+            continue
+        # Strip optional title ("..." or '...') after whitespace.
+        raw = re.split(r'\s+["\']', raw, maxsplit=1)[0].strip()
+        # Strip angle brackets used for paths with spaces.
+        if raw.startswith("<") and raw.endswith(">"):
+            raw = raw[1:-1].strip()
+        # Strip fragment and query string.
+        raw = raw.split("#", 1)[0].split("?", 1)[0].strip()
+        if raw:
+            targets.append(raw)
+    return targets
 
 
 def _unquote(value: str) -> str:
@@ -144,11 +167,17 @@ def validate_skill(skill_dir: Path) -> list[str]:
         if not (skill_dir / rel_path).is_file():
             errors.append(f"{skill_dir}: missing required file '{rel_path}'")
 
-    for match in LINK_RE.finditer(body):
-        target = match.group(1).strip()
-        if not target or target.startswith(("http://", "https://", "mailto:")):
+    skill_root = skill_dir.resolve()
+    for target in _extract_link_targets(body):
+        if target.startswith(("http://", "https://", "mailto:")):
             continue
-        if not (skill_dir / target).exists():
+        resolved = (skill_dir / target).resolve()
+        try:
+            resolved.relative_to(skill_root)
+        except ValueError:
+            errors.append(f"{skill_dir}: relative link '{target}' escapes skill directory")
+            continue
+        if not resolved.exists():
             errors.append(f"{skill_dir}: broken relative link '{target}' in SKILL.md")
 
     scripts_dir = skill_dir / "scripts"
