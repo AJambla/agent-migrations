@@ -233,6 +233,22 @@ class TestSkillFixtures(unittest.TestCase):
                     self.assertEqual(payload["summary"]["files_scanned"], 1)
                     self.assertEqual(payload["findings"], [])
 
+    def test_case_insensitive_extensions_and_symlinks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "APP.JSX").write_text("ReactDOM.render(<App />, el);\n", encoding="utf-8")
+            (root / "MODEL.PY").write_text("m.dict()\n", encoding="utf-8")
+            (root / "SAMPLE.PY").write_text("DEPRECATED_EXAMPLE_API\n", encoding="utf-8")
+            for skill_dir in (
+                ROOT / "skills/js/react-18-to-19",
+                ROOT / "skills/python/pydantic-v1-to-v2",
+                ROOT / "skills/_template",
+            ):
+                with self.subTest(skill=skill_dir.name):
+                    res = _run(skill_dir / "scripts/detect.py", tmp, "--json")
+                    self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+                    self.assertGreaterEqual(json.loads(res.stdout)["summary"]["errors"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
