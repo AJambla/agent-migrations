@@ -103,6 +103,13 @@ RULES: list[tuple[str, str, re.Pattern[str], str, str]] = [
         "react-test-renderer is deprecated in React 19.",
         "Migrate tests to @testing-library/react.",
     ),
+    (
+        "R19-011",
+        "error",
+        re.compile(r"""(\bref\s*=\s*["']|\bthis\.refs\.)"""),
+        "String refs and legacy this.refs were removed in React 19.",
+        "Replace string refs with callback refs or createRef()/useRef().",
+    ),
 ]
 
 
@@ -139,7 +146,10 @@ def scan_target(target: Path, excludes: list[str] | None = None) -> tuple[int, l
         rel = rel_path.as_posix()
         text = path.read_text(encoding="utf-8", errors="ignore")
         for line_no, line in enumerate(text.splitlines(), start=1):
+            stripped = line.lstrip()
             for rule_id, severity, pattern, message, replacement in RULES:
+                if rule_id == "R19-011" and stripped.startswith(("//", "/*", "*")):
+                    continue
                 if pattern.search(line):
                     findings.append(
                         {
