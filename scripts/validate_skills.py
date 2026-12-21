@@ -34,6 +34,33 @@ PHASE_CHECKS = (
 MAX_SKILL_LINES = 200
 MAX_NAME_LEN = 64
 MAX_DESC_LEN = 1024
+FORBIDDEN_IMPORTS = {"subprocess", "urllib", "http", "socket", "requests", "httpx", "shutil"}
+FORBIDDEN_CALLS = {"eval", "exec", "__import__"}
+
+
+def _check_script_safety(tree: ast.AST, skill_dir: Path, filename: str) -> list[str]:
+    """Reject forbidden network/subprocess/destructive imports and dynamic eval calls."""
+    errors: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                top_level = alias.name.split(".", 1)[0]
+                if top_level in FORBIDDEN_IMPORTS:
+                    errors.append(
+                        f"{skill_dir}: forbidden import '{alias.name}' in {filename}:{node.lineno}"
+                    )
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            top_level = node.module.split(".", 1)[0]
+            if top_level in FORBIDDEN_IMPORTS:
+                errors.append(
+                    f"{skill_dir}: forbidden import from '{node.module}' in {filename}:{node.lineno}"
+                )
+        elif isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name) and node.func.id in FORBIDDEN_CALLS:
+                errors.append(
+                    f"{skill_dir}: forbidden call '{node.func.id}()' in {filename}:{node.lineno}"
+                )
+    return errors
 
 
 def _unquote(value: str) -> str:
@@ -158,6 +185,7 @@ def validate_skill(skill_dir: Path) -> list[str]:
                 tree = ast.parse(py_file.read_bytes(), filename=str(py_file))
                 # Parsing alone accepts invalid constructs such as a top-level return.
                 compile(tree, str(py_file), "exec")
+                errors.extend(_check_script_safety(tree, skill_dir, py_file.name))
             except SyntaxError as exc:
                 errors.append(f"{skill_dir}: Python syntax error in {py_file.name}: {exc.msg}")
 

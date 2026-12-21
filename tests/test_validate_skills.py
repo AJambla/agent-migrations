@@ -146,6 +146,22 @@ class TestValidateSkills(unittest.TestCase):
             errors = validate_repo(root, include_template=True)
             self.assertTrue(len(errors) > 0)
 
+    def test_forbidden_imports_and_calls_rejected(self) -> None:
+        cases = (
+            ("import subprocess\n", "forbidden import 'subprocess'"),
+            ("import urllib.request\n", "forbidden import 'urllib.request'"),
+            ("from shutil import rmtree\n", "forbidden import from 'shutil'"),
+            ("eval('1+1')\n", "forbidden call 'eval()'"),
+            ("exec('pass')\n", "forbidden call 'exec()'"),
+            ("__import__('os')\n", "forbidden call '__import__()'"),
+        )
+        for source, expected in cases:
+            with self.subTest(source=source.strip()), tempfile.TemporaryDirectory() as tmp:
+                skill_dir = _write_valid_skill(Path(tmp))
+                (skill_dir / "scripts" / "detect.py").write_text(source, encoding="utf-8")
+                errors = validate_skill(skill_dir)
+                self.assertTrue(any(expected in e and "detect.py:1" in e for e in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()
