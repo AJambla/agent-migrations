@@ -1,3 +1,4 @@
+import importlib.util
 import json
 from pathlib import Path
 import subprocess
@@ -41,6 +42,42 @@ class TestSkillFixtures(unittest.TestCase):
             ):
                 with self.subTest(source=source):
                     (Path(tmp) / "model.py").write_text(source, encoding="utf-8")
+                    result = _run(scripts / "verify.py", tmp)
+                    self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+
+    def test_pydantic_extra_v1_methods(self) -> None:
+        scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
+        before = ROOT / "fixtures/pydantic-v1-to-v2/before"
+        report = _run(scripts / "detect.py", str(before), "--json")
+        by_rule = {f["rule_id"]: f["severity"] for f in json.loads(report.stdout)["findings"]}
+        for rule_id, severity in (
+            ("PYD-011", "error"),
+            ("PYD-012", "error"),
+            ("PYD-013", "error"),
+            ("PYD-014", "warning"),
+            ("PYD-015", "warning"),
+            ("PYD-016", "warning"),
+        ):
+            self.assertEqual(by_rule.get(rule_id), severity)
+
+    def test_react_string_refs(self) -> None:
+        scripts = ROOT / "skills/js/react-18-to-19/scripts"
+        before = ROOT / "fixtures/react-18-to-19/before"
+        report = _run(scripts / "detect.py", str(before), "--json")
+        string_refs = [f for f in json.loads(report.stdout)["findings"] if f["rule_id"] == "R19-011"]
+        self.assertEqual(len(string_refs), 1)
+        self.assertEqual(string_refs[0]["severity"], "error")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for source, status in (
+                ('<input ref="myInput" />', 1),
+                ("<input ref='myInput' />", 1),
+                ("this.refs.myInput.focus();", 1),
+                ('// <input ref="commentedOut" />', 0),
+                ("<input ref={inputRef} />", 0),
+            ):
+                with self.subTest(source=source):
+                    (Path(tmp) / "Comp.jsx").write_text(source, encoding="utf-8")
                     result = _run(scripts / "verify.py", tmp)
                     self.assertEqual(result.returncode, status, result.stdout + result.stderr)
 
@@ -211,6 +248,45 @@ class TestSkillFixtures(unittest.TestCase):
                     payload = json.loads(res_filtered.stdout)
                     self.assertEqual(payload["summary"]["files_scanned"], 1)
                     self.assertEqual(payload["findings"], [])
+
+    def test_verify_imports_are_isolated_in_process(self) -> None:
+        orig_path = list(sys.path)
+        loaded = {}
+        for name, path in (
+            ("pydantic-v1-to-v2", ROOT / "skills/python/pydantic-v1-to-v2/scripts/verify.py"),
+            ("react-18-to-19", ROOT / "skills/js/react-18-to-19/scripts/verify.py"),
+            ("example-migration", ROOT / "skills/_template/scripts/verify.py"),
+        ):
+            spec = importlib.util.spec_from_file_location(f"verify_{name.replace('-', '_')}", path)
+            assert spec is not None and spec.loader is not None
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            loaded[name] = mod.SKILL_NAME
+        self.assertEqual(
+            loaded,
+            {
+                "pydantic-v1-to-v2": "pydantic-v1-to-v2",
+                "react-18-to-19": "react-18-to-19",
+                "example-migration": "example-migration",
+            },
+        )
+        self.assertEqual(sys.path, orig_path)
+
+    def test_case_insensitive_extensions_and_symlinks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "APP.JSX").write_text("ReactDOM.render(<App />, el);\n", encoding="utf-8")
+            (root / "MODEL.PY").write_text("m.dict()\n", encoding="utf-8")
+            (root / "SAMPLE.PY").write_text("DEPRECATED_EXAMPLE_API\n", encoding="utf-8")
+            for skill_dir in (
+                ROOT / "skills/js/react-18-to-19",
+                ROOT / "skills/python/pydantic-v1-to-v2",
+                ROOT / "skills/_template",
+            ):
+                with self.subTest(skill=skill_dir.name):
+                    res = _run(skill_dir / "scripts/detect.py", tmp, "--json")
+                    self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+                    self.assertGreaterEqual(json.loads(res.stdout)["summary"]["errors"], 1)
 
 
 if __name__ == "__main__":

@@ -104,6 +104,48 @@ RULES: list[tuple[str, str, re.Pattern[str], str, str]] = [
         "orm_mode = True is deprecated in Pydantic v2.",
         "Use model_config = ConfigDict(from_attributes=True).",
     ),
+    (
+        "PYD-011",
+        "error",
+        re.compile(r"\.from_orm\s*\("),
+        "Model .from_orm() is deprecated in Pydantic v2.",
+        "Replace with .model_validate(..., from_attributes=True).",
+    ),
+    (
+        "PYD-012",
+        "error",
+        re.compile(r"\.parse_file\s*\("),
+        "Model .parse_file() is deprecated in Pydantic v2.",
+        "Replace with .model_validate_json(Path(...).read_text()).",
+    ),
+    (
+        "PYD-013",
+        "error",
+        re.compile(r"\.update_forward_refs\s*\("),
+        "Model .update_forward_refs() is deprecated in Pydantic v2.",
+        "Replace with .model_rebuild().",
+    ),
+    (
+        "PYD-014",
+        "warning",
+        re.compile(r"\.schema(?:_json)?\s*\("),
+        "Model .schema() / .schema_json() is deprecated in Pydantic v2.",
+        "Replace with .model_json_schema().",
+    ),
+    (
+        "PYD-015",
+        "warning",
+        re.compile(r"\.construct\s*\("),
+        "Model .construct() is deprecated in Pydantic v2.",
+        "Replace with .model_construct().",
+    ),
+    (
+        "PYD-016",
+        "warning",
+        re.compile(r"\.copy\s*\("),
+        "Model .copy() is deprecated in Pydantic v2 (verify this is not a dict/list/stdlib .copy()).",
+        "Replace Pydantic model .copy() with .model_copy(...).",
+    ),
 ]
 
 
@@ -144,17 +186,25 @@ def scan_target(target: Path, excludes: list[str] | None = None) -> tuple[int, l
     files_scanned = 0
     findings: list[dict[str, object]] = []
     exclude_patterns = excludes or []
+    target_root = target.resolve()
     for path in sorted(target.rglob("*")):
         rel_path = path.relative_to(target)
         if any(part in IGNORE_DIRS for part in rel_path.parts):
             continue
         if _is_excluded(rel_path, exclude_patterns):
             continue
-        if not path.is_file() or path.suffix not in EXTENSIONS:
+        if path.is_symlink():
+            continue
+        if not path.is_file() or path.suffix.lower() not in EXTENSIONS:
+            continue
+        try:
+            path.resolve().relative_to(target_root)
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except (OSError, ValueError) as exc:
+            print(f"Warning: skipping unreadable file {rel_path.as_posix()}: {exc}", file=sys.stderr)
             continue
         files_scanned += 1
         rel = rel_path.as_posix()
-        text = path.read_text(encoding="utf-8", errors="ignore")
         settings_lines = settings_import_lines(text) if "BaseSettings" in text else set()
         for line_no, line in enumerate(text.splitlines(), start=1):
             for rule_id, severity, pattern, message, replacement in RULES:
