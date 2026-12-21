@@ -113,6 +113,23 @@ class TestValidateSkills(unittest.TestCase):
             errors = validate_skill(skill_dir)
             self.assertTrue(any("missing.md" in e for e in errors), errors)
 
+    def test_link_checker_ignores_code_strips_titles_and_blocks_traversal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "outside.md").write_text("# Outside\n", encoding="utf-8")
+            md = (
+                VALID_SKILL_MD
+                + "\nSee [gotchas](references/gotchas.md \"Title\") and `[fake](missing.md)`.\n"
+                + "```md\n[code](also-missing.md)\n```\n"
+            )
+            skill_dir = _write_valid_skill(root, skill_md=md)
+            self.assertEqual(validate_skill(skill_dir), [])
+
+            escape_md = VALID_SKILL_MD + "\nSee [leak](../outside.md).\n"
+            (skill_dir / "SKILL.md").write_text(escape_md, encoding="utf-8")
+            errors = validate_skill(skill_dir)
+            self.assertTrue(any("escapes skill directory" in e for e in errors), errors)
+
     def test_python_syntax_error_and_missing_file_fail(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skill_dir = _write_valid_skill(Path(tmp))
