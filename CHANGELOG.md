@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - First-time and returning contributor greeting workflow (`.github/workflows/greet-first-time-contributor.yml`)
 
 ### Changed
+- Require a new Git branch reminder in the body of each `SKILL.md` by @Alper-YLMZ (issue #22)
 - Pinned all GitHub Actions in `.github/workflows/*.yml` to full commit SHAs
 - Updated `.github/workflows/validate.yml` to run `scripts/ci_check.py` with clean-tree verification
 - Updated `.github/pull_request_template.md` with contributor credit, changelog line, and risk/false-positive impact fields

@@ -14,6 +14,10 @@ KEBAB_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 FENCED_CODE_RE = re.compile(r"(```|~~~).*?\1", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+BRANCH_WARNING_RE = re.compile(
+    r"\bnew\s+(?:git\s+)?branch\b|\bgit\s+(?:checkout\s+-b|switch\s+(?:-c|--create))\b",
+    re.IGNORECASE,
+)
 REQUIRED_FILES = (
     "scripts/detect.py",
     "scripts/verify.py",
@@ -224,6 +228,9 @@ def validate_skill(skill_dir: Path) -> list[str]:
                     raise ValueError
             except ValueError:
                 errors.append(f"{skill_dir}: metadata.last_verified must be a valid YYYY-MM-DD date")
+
+    if not BRANCH_WARNING_RE.search(body):
+        errors.append(f"{skill_dir}: SKILL.md must mention creating a new Git branch before modifying files")
 
     headings = [line.lower() for line in body.splitlines() if line.lstrip().startswith("#")]
     for label, keywords in PHASE_CHECKS:
