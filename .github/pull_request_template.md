@@ -6,6 +6,7 @@
 
 ## Checklist
 
+- [ ] Targets the **`develop`** branch (not `main`)
 - [ ] `python scripts/validate_skills.py` passes
 - [ ] `python -m unittest discover -s tests -v` passes
 - [ ] Every breaking change / gotcha includes version range + official upstream link

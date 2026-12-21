@@ -13,6 +13,7 @@
 
 ## When Contributing to This Repository
 
+- Open all pull requests against **`develop`** (do not target `main`; `main` is updated from `develop` on major releases).
 - Every skill lives at `skills/<ecosystem>/<skill-name>/` and must stay **self-contained** (zero cross-directory imports).
 - Required files: `SKILL.md` (<= 200 lines), `scripts/detect.py`, `scripts/verify.py`, `references/breaking-changes.md`, `references/gotchas.md`.
 - Scanner scripts (`detect.py`, `verify.py`) MUST be:

@@ -15,7 +15,7 @@ SKILLS = [
 
 def _run(script: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, str(script), *args],
+        [sys.executable, "-X", "utf8", str(script), *args],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -23,6 +23,57 @@ def _run(script: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 class TestSkillFixtures(unittest.TestCase):
+    def test_settings_imports(self) -> None:
+        scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
+        before = ROOT / "fixtures/pydantic-v1-to-v2/before"
+        report = _run(scripts / "detect.py", str(before), "--json")
+        settings = [f for f in json.loads(report.stdout)["findings"] if f["rule_id"] == "PYD-007"]
+        self.assertEqual([(f["line"], f["severity"]) for f in settings], [(1, "error")])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for source, status in (
+                ("from pydantic import BaseSettings", 1),
+                ("from pydantic import BaseSettings as BS", 1),
+                ("from pydantic import (\n    BaseSettings as BS,\n)", 1),
+                ("from pydantic import BaseSettings\nif", 1),
+                ("from pydantic import BaseModel as BaseSettings", 0),
+                ("from pydantic_settings import BaseSettings", 0),
+            ):
+                with self.subTest(source=source):
+                    (Path(tmp) / "model.py").write_text(source, encoding="utf-8")
+                    result = _run(scripts / "verify.py", tmp)
+                    self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+
+    def assert_scan_report(self, script: Path, skill_name: str, target: Path) -> None:
+        result = _run(script, str(target), "--json")
+        self.assertTrue(result.stdout, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["skill"], skill_name)
+        self.assertEqual(payload["target"], str(target))
+        summary = payload["summary"]
+        findings = payload["findings"]
+        self.assertIsInstance(findings, list)
+        self.assertGreater(summary["files_scanned"], 0)
+        self.assertEqual(summary["files_with_findings"], len({f["file"] for f in findings}))
+        self.assertEqual(summary["errors"], sum(f["severity"] == "error" for f in findings))
+        self.assertEqual(summary["warnings"], sum(f["severity"] == "warning" for f in findings))
+        if target.name == "before":
+            self.assertGreater(summary["errors"], 0)
+        else:
+            self.assertEqual(summary["errors"], 0)
+        # Detection also reports advisory findings via its exit code.
+        has_findings = bool(findings) if script.name == "detect.py" else summary["errors"] > 0
+        self.assertEqual(result.returncode, int(has_findings), result.stdout + result.stderr)
+
+        for finding in findings:
+            self.assertNotIn("\\", finding["file"])
+            self.assertFalse(Path(finding["file"]).is_absolute())
+            self.assertGreaterEqual(finding["line"], 1)
+            self.assertRegex(finding["rule_id"], r"^[A-Z][A-Z0-9]*-\d{3}$")
+            self.assertIn(finding["severity"], ("error", "warning"))
+            for key in ("message", "replacement", "snippet"):
+                self.assertIsInstance(finding[key], str)
+
     def test_detect_and_verify_contracts(self) -> None:
         for skill_name, skill_dir, fixture_dir in SKILLS:
             detect = skill_dir / "scripts/detect.py"
@@ -31,15 +82,10 @@ class TestSkillFixtures(unittest.TestCase):
             expected = fixture_dir / "expected"
 
             with self.subTest(skill=skill_name):
-                res_detect = _run(detect, str(before), "--json")
-                self.assertEqual(res_detect.returncode, 1, res_detect.stdout + res_detect.stderr)
-                payload = json.loads(res_detect.stdout)
-                self.assertEqual(payload["skill"], skill_name)
-                self.assertGreater(payload["summary"]["errors"], 0)
-                self.assertTrue(payload["findings"])
-                first = payload["findings"][0]
-                for key in ("file", "line", "rule_id", "severity", "message", "replacement", "snippet"):
-                    self.assertIn(key, first)
+                for script in (detect, verify):
+                    for target in (before, expected):
+                        with self.subTest(script=script.name, fixture=target.name):
+                            self.assert_scan_report(script, skill_name, target)
 
                 res_verify_before = _run(verify, str(before))
                 self.assertEqual(res_verify_before.returncode, 1, res_verify_before.stdout)
@@ -70,6 +116,68 @@ class TestSkillFixtures(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stdout)
             payload = json.loads(res.stdout)
             self.assertEqual(payload["summary"]["files_scanned"], 0)
+
+    def test_extended_ignore_dirs_are_skipped(self) -> None:
+        extra_dirs = (
+            ".pytest_cache",
+            ".mypy_cache",
+            ".ruff_cache",
+            ".tox",
+            ".turbo",
+            "coverage",
+            "out",
+            ".svelte-kit",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in extra_dirs:
+                target = Path(tmp) / name
+                target.mkdir(parents=True)
+                (target / "old.py").write_text("m.dict()\n", encoding="utf-8")
+                (target / "old.jsx").write_text("ReactDOM.render(<App />, el);\n", encoding="utf-8")
+            for skill_dir in (
+                ROOT / "skills/python/pydantic-v1-to-v2",
+                ROOT / "skills/js/react-18-to-19",
+                ROOT / "skills/_template",
+            ):
+                with self.subTest(skill=skill_dir.name):
+                    res = _run(skill_dir / "scripts/detect.py", tmp, "--json")
+                    self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+                    payload = json.loads(res.stdout)
+                    self.assertEqual(payload["summary"]["files_scanned"], 0)
+
+    def test_exclude_flag_skips_matching_dirs_and_globs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            vendor = root / "vendor"
+            vendor.mkdir()
+            (vendor / "legacy.py").write_text("m.dict()\n", encoding="utf-8")
+            gen = root / "src" / "generated"
+            gen.mkdir(parents=True)
+            (gen / "schema.py").write_text("m.dict()\n", encoding="utf-8")
+            active = root / "src" / "app.py"
+            active.write_text("x = 1\n", encoding="utf-8")
+
+            detect = ROOT / "skills/python/pydantic-v1-to-v2/scripts/detect.py"
+            verify = ROOT / "skills/python/pydantic-v1-to-v2/scripts/verify.py"
+
+            for script in (detect, verify):
+                with self.subTest(script=script.name):
+                    res_unfiltered = _run(script, tmp, "--json")
+                    self.assertEqual(res_unfiltered.returncode, 1, res_unfiltered.stdout)
+
+                    res_filtered = _run(
+                        script,
+                        tmp,
+                        "--json",
+                        "--exclude",
+                        "vendor",
+                        "--exclude",
+                        "src/gen*",
+                    )
+                    self.assertEqual(res_filtered.returncode, 0, res_filtered.stdout + res_filtered.stderr)
+                    payload = json.loads(res_filtered.stdout)
+                    self.assertEqual(payload["summary"]["files_scanned"], 1)
+                    self.assertEqual(payload["findings"], [])
 
 
 if __name__ == "__main__":

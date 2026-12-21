@@ -1,4 +1,9 @@
-from pydantic import BaseModel, BaseSettings, root_validator, validator
+from pydantic import (
+    BaseModel,
+    BaseSettings,
+    root_validator,
+    validator,
+)
 
 
 class AppSettings(BaseSettings):
