@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Canonical scanner JSON output schema specification in `docs/scanner-schema.md` (linked from `CONTRIBUTING.md`, `skills/_template/SKILL.md`, `Project-docs/API.md`, and `Project-docs/Database.md`) (issue #83)
 - Check that the before fixtures trigger every error rule in the React and Pydantic scanners by @Alper-YLMZ (issue #57)
 - Governance and trust files: `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `KNOWN_LIMITATIONS.md`, `.github/CODEOWNERS`, `.github/MERGE_CHECKLIST.md`, and `.github/dependabot.yml`
 - Single-command local/CI runner (`scripts/ci_check.py`) and repository hygiene checker (`scripts/check_repo.py`) covering SHA-pinned workflows and `README.md` skill-table sync
@@ -17,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - First-time and returning contributor greeting workflow (`.github/workflows/greet-first-time-contributor.yml`)
 
 ### Changed
+- Synced `Project-docs/.planning/ROADMAP.md` and `Project-docs/.planning/STATE.md` with shipped v0.1.x–v0.2.0 checks (issue #82)
 - Require a new Git branch reminder in the body of each `SKILL.md` by @Alper-YLMZ (issue #22)
 - Pinned all GitHub Actions in `.github/workflows/*.yml` to full commit SHAs
 - Updated `.github/workflows/validate.yml` to run `scripts/ci_check.py` with clean-tree verification

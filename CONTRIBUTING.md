@@ -16,7 +16,8 @@ Add a single production edge case you survived to `skills/<ecosystem>/<skill>/re
 2. Update `SKILL.md` frontmatter (`name` must match the folder name in kebab-case, `<= 200` lines).
 3. Fill in `scripts/detect.py`, `scripts/verify.py`, `references/breaking-changes.md`, and `references/gotchas.md`.
 4. Keep scripts **stdlib-only, read-only, offline, and self-contained** (see [AGENTS.md](AGENTS.md)).
-5. Run `python scripts/validate_skills.py`.
+5. Conform scanner JSON output to the canonical schema in [docs/scanner-schema.md](docs/scanner-schema.md).
+6. Run `python scripts/validate_skills.py`.
 
 ### Tier 3 — Fixture-backed Gold PR
 Include minimal sample projects under `fixtures/<skill-name>/before/` and `fixtures/<skill-name>/expected/` plus tests in `tests/test_skills_fixtures.py` proving:
