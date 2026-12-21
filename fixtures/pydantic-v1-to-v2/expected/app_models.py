@@ -27,3 +27,4 @@ class User(BaseModel):
 raw = User.model_validate({"name": "Ada", "email": "ada@example.com"})
 payload = raw.model_dump()
 serialized = raw.model_dump_json()
+restored = User.model_validate_json(serialized)
