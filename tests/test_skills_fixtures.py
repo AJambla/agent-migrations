@@ -15,7 +15,7 @@ SKILLS = [
 
 def _run(script: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, str(script), *args],
+        [sys.executable, "-X", "utf8", str(script), *args],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -44,6 +44,36 @@ class TestSkillFixtures(unittest.TestCase):
                     result = _run(scripts / "verify.py", tmp)
                     self.assertEqual(result.returncode, status, result.stdout + result.stderr)
 
+    def assert_scan_report(self, script: Path, skill_name: str, target: Path) -> None:
+        result = _run(script, str(target), "--json")
+        self.assertTrue(result.stdout, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["skill"], skill_name)
+        self.assertEqual(payload["target"], str(target))
+        summary = payload["summary"]
+        findings = payload["findings"]
+        self.assertIsInstance(findings, list)
+        self.assertGreater(summary["files_scanned"], 0)
+        self.assertEqual(summary["files_with_findings"], len({f["file"] for f in findings}))
+        self.assertEqual(summary["errors"], sum(f["severity"] == "error" for f in findings))
+        self.assertEqual(summary["warnings"], sum(f["severity"] == "warning" for f in findings))
+        if target.name == "before":
+            self.assertGreater(summary["errors"], 0)
+        else:
+            self.assertEqual(summary["errors"], 0)
+        # Detection also reports advisory findings via its exit code.
+        has_findings = bool(findings) if script.name == "detect.py" else summary["errors"] > 0
+        self.assertEqual(result.returncode, int(has_findings), result.stdout + result.stderr)
+
+        for finding in findings:
+            self.assertNotIn("\\", finding["file"])
+            self.assertFalse(Path(finding["file"]).is_absolute())
+            self.assertGreaterEqual(finding["line"], 1)
+            self.assertRegex(finding["rule_id"], r"^[A-Z][A-Z0-9]*-\d{3}$")
+            self.assertIn(finding["severity"], ("error", "warning"))
+            for key in ("message", "replacement", "snippet"):
+                self.assertIsInstance(finding[key], str)
+
     def test_detect_and_verify_contracts(self) -> None:
         for skill_name, skill_dir, fixture_dir in SKILLS:
             detect = skill_dir / "scripts/detect.py"
@@ -52,15 +82,10 @@ class TestSkillFixtures(unittest.TestCase):
             expected = fixture_dir / "expected"
 
             with self.subTest(skill=skill_name):
-                res_detect = _run(detect, str(before), "--json")
-                self.assertEqual(res_detect.returncode, 1, res_detect.stdout + res_detect.stderr)
-                payload = json.loads(res_detect.stdout)
-                self.assertEqual(payload["skill"], skill_name)
-                self.assertGreater(payload["summary"]["errors"], 0)
-                self.assertTrue(payload["findings"])
-                first = payload["findings"][0]
-                for key in ("file", "line", "rule_id", "severity", "message", "replacement", "snippet"):
-                    self.assertIn(key, first)
+                for script in (detect, verify):
+                    for target in (before, expected):
+                        with self.subTest(script=script.name, fixture=target.name):
+                            self.assert_scan_report(script, skill_name, target)
 
                 res_verify_before = _run(verify, str(before))
                 self.assertEqual(res_verify_before.returncode, 1, res_verify_before.stdout)
