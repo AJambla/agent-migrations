@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Read-only verifier for Pydantic v1 -> v2 migration."""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import sys
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from detect import SKILL_NAME, emit_report, scan_target  # noqa: E402
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=f"Verify migration completion for {SKILL_NAME}.")
+    parser.add_argument("target", nargs="?", default=".", help="Target directory to verify")
+    parser.add_argument("--json", action="store_true", help="Emit JSON report to stdout")
+    args = parser.parse_args(argv)
+
+    target = Path(args.target)
+    if not target.is_dir():
+        print(f"Error: target directory not found: {target}", file=sys.stderr)
+        return 2
+
+    files_scanned, findings = scan_target(target)
+    emit_report(target, files_scanned, findings, args.json)
+    has_errors = any(f["severity"] == "error" for f in findings)
+    return 1 if has_errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
