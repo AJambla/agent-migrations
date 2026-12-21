@@ -146,6 +146,20 @@ class TestValidateSkills(unittest.TestCase):
             errors = validate_repo(root, include_template=True)
             self.assertTrue(len(errors) > 0)
 
+    def test_cross_directory_imports_rejected(self) -> None:
+        cases = (
+            ("from .. import shared\n", "relative import"),
+            ("from ..other_skill.scripts import detect\n", "relative import"),
+            ("from scripts.validate_skills import validate_skill\n", "cross-directory import"),
+            ("import skills.python.other\n", "cross-directory import"),
+        )
+        for source, expected in cases:
+            with self.subTest(source=source.strip()), tempfile.TemporaryDirectory() as tmp:
+                skill_dir = _write_valid_skill(Path(tmp))
+                (skill_dir / "scripts" / "detect.py").write_text(source, encoding="utf-8")
+                errors = validate_skill(skill_dir)
+                self.assertTrue(any(expected in e and "detect.py:1" in e for e in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()
