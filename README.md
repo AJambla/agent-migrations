@@ -15,11 +15,11 @@ Install a skill directly into Claude Code, Cursor, Codex, Copilot, Windsurf, or 
 
 ```bash
 # List available skills
-npx skills add <owner>/agent-migrations --list
+npx skills add AJambla/agent-migrations --list
 
 # Install a specific migration skill
-npx skills add <owner>/agent-migrations --skill pydantic-v1-to-v2
-npx skills add <owner>/agent-migrations --skill react-18-to-19
+npx skills add AJambla/agent-migrations --skill pydantic-v1-to-v2
+npx skills add AJambla/agent-migrations --skill react-18-to-19
 ```
 
 ## Available Skills (v0.1 MVP)
