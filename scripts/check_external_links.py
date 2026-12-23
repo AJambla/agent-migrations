@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 URL_RE = re.compile(r"https?://[^\s<>\"')\]]+")
-TRAILING = ".,;:!?"
+TRAILING = ".,;:!?`"
 SKIP_HOSTS = {"localhost", "127.0.0.1", "example.com", "example.org", "example.net"}
 SEARCH_PATHS = ("README.md", "docs", "skills", "Project-docs")
 
