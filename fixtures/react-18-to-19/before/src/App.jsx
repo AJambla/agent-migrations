@@ -14,3 +14,18 @@ function Form({ action }) {
 
 const rootEl = document.getElementById("root");
 ReactDOM.render(<Form action={() => "ok"} />, rootEl);
+
+class Search extends React.Component {
+  componentDidMount() {
+    ReactDOM.findDOMNode(this).focus();
+  }
+
+  render() {
+    return <input type="search" />;
+  }
+}
+
+export function hydrateSearch(container) {
+  ReactDOM.hydrate(<Search />, container);
+  return () => ReactDOM.unmountComponentAtNode(container);
+}

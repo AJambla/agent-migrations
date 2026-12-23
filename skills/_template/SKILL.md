@@ -25,7 +25,7 @@ Run the read-only scanner before making any edits:
 python scripts/detect.py <target-dir>
 ```
 
-Use `--json` for structured output. Report affected files, errors, and warnings to the user.
+Use `--json` (or `--format json`) for structured output conforming to the canonical scanner schema (`docs/scanner-schema.md`). Report affected files, errors, and warnings to the user.
 
 ## Phase 2: Codemod (Mechanical Pass)
 

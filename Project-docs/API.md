@@ -40,15 +40,17 @@ def validate_repo(skills_root: Path, include_template: bool = False) -> list[str
 
 ### CLI Signature
 ```bash
-python skills/<eco>/<name>/scripts/detect.py [TARGET_DIR] [--format {text,json}] [--json] [--exclude PATTERN]...
+python skills/<eco>/<name>/scripts/detect.py [TARGET_DIR] [--format {text,json}] [--json] [--exclude PATTERN]... [--severity {all,error}] [--quiet]
 ```
 
 | Argument / Flag | Default | Description |
 | :--- | :--- | :--- |
 | `TARGET_DIR` | `.` | Path to the repository or subdirectory to scan. |
-| `--format` | `text` | Output format: human-readable `text` or machine-readable `json` (see `Project-docs/Database.md` §3). |
+| `--format` | `text` | Output format: human-readable `text` or machine-readable `json` (see [docs/scanner-schema.md](../docs/scanner-schema.md)). Overrides `--json` when both are provided. |
 | `--json` | `False` | Alias for `--format json` (kept for backwards compatibility). |
 | `--exclude` | `[]` | Repeatable directory name or glob pattern to exclude from scanning. |
+| `--severity` | `all` | Filter reported findings by severity (`all` or `error`). |
+| `--quiet` | `False` | Suppress report output on `stdout` while preserving exit codes. |
 
 ### Exit Codes
 | Code | Meaning |
@@ -63,15 +65,17 @@ python skills/<eco>/<name>/scripts/detect.py [TARGET_DIR] [--format {text,json}]
 
 ### CLI Signature
 ```bash
-python skills/<eco>/<name>/scripts/verify.py [TARGET_DIR] [--format {text,json}] [--json] [--exclude PATTERN]...
+python skills/<eco>/<name>/scripts/verify.py [TARGET_DIR] [--format {text,json}] [--json] [--exclude PATTERN]... [--severity {all,error}] [--quiet]
 ```
 
 | Argument / Flag | Default | Description |
 | :--- | :--- | :--- |
 | `TARGET_DIR` | `.` | Path to the migrated repository or subdirectory to verify. |
-| `--format` | `text` | Output format: human-readable `text` or machine-readable `json`. |
+| `--format` | `text` | Output format: human-readable `text` or machine-readable `json` (see [docs/scanner-schema.md](../docs/scanner-schema.md)). Overrides `--json` when both are provided. |
 | `--json` | `False` | Alias for `--format json` (kept for backwards compatibility). |
 | `--exclude` | `[]` | Repeatable directory name or glob pattern to exclude from verification. |
+| `--severity` | `all` | Filter reported findings by severity (`all` or `error`). |
+| `--quiet` | `False` | Suppress report output on `stdout` while preserving exit codes. |
 
 ### Exit Codes
 | Code | Meaning |

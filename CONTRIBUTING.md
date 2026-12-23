@@ -16,7 +16,8 @@ Add a single production edge case you survived to `skills/<ecosystem>/<skill>/re
 2. Update `SKILL.md` frontmatter (`name` must match the folder name in kebab-case, `<= 200` lines).
 3. Fill in `scripts/detect.py`, `scripts/verify.py`, `references/breaking-changes.md`, and `references/gotchas.md`.
 4. Keep scripts **stdlib-only, read-only, offline, and self-contained** (see [AGENTS.md](AGENTS.md)).
-5. Run `python scripts/validate_skills.py`.
+5. Conform scanner JSON output to the canonical schema in [docs/scanner-schema.md](docs/scanner-schema.md).
+6. Run `python scripts/validate_skills.py`.
 
 ### Tier 3 — Fixture-backed Gold PR
 Include minimal sample projects under `fixtures/<skill-name>/before/` and `fixtures/<skill-name>/expected/` plus tests in `tests/test_skills_fixtures.py` proving:
@@ -54,3 +55,10 @@ python scripts/validate_skills.py --include-template
 python scripts/check_repo.py
 python -m unittest discover -s tests -v
 ```
+
+## Troubleshooting & FAQ
+
+- **`verify.py` exits `0` even though warnings printed:** Intentional — `verify.py` fails (`1`) only on `error`-severity findings; `detect.py` exits `1` on any finding (`error` or `warning`).
+- **Windows PowerShell 5.1:** Use `;` rather than `&&` to chain commands, and keep edited files UTF-8 encoded.
+- **Single-skill installs:** `npx skills add` installs one self-contained skill directory, so scripts inside `skills/<eco>/<name>/scripts/` must never import across skill folders.
+- **PR checks fail on `main` vs `develop`:** Always branch from and target **`develop`**; `main` only receives release merges.

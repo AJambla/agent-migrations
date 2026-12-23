@@ -20,6 +20,8 @@ metadata:
 
 # Sample Migration
 
+Work on a new Git branch before modifying files.
+
 ## Phase 1: Preflight / Detect
 Run `scripts/detect.py`.
 
@@ -84,6 +86,28 @@ class TestValidateSkills(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             skill_dir = _write_valid_skill(Path(tmp))
             self.assertEqual(validate_skill(skill_dir), [])
+
+    def test_branch_warning_in_skill_body(self) -> None:
+        warning = "Work on a new Git branch before modifying files."
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = _write_valid_skill(Path(tmp))
+            for instruction in (
+                "Start on a NEW BRANCH.",
+                "Run `git checkout -b migrate`.",
+                "Run `git switch --create migrate`.",
+                "```sh\ngit switch -c migrate\n```",
+            ):
+                with self.subTest(instruction=instruction):
+                    text = VALID_SKILL_MD.replace(warning, instruction)
+                    (skill / "SKILL.md").write_text(text, encoding="utf-8")
+                    self.assertEqual(validate_skill(skill), [])
+
+            for instruction in ("", "Run `git switch main`.", "Run `git checkout -bypass`."):
+                with self.subTest(instruction=instruction):
+                    text = VALID_SKILL_MD.replace(warning, instruction)
+                    text = text.replace("Use when upgrading", "Use a new Git branch when upgrading")
+                    (skill / "SKILL.md").write_text(text, encoding="utf-8")
+                    self.assertTrue(any("new Git branch" in error for error in validate_skill(skill)))
 
     def test_missing_frontmatter_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
