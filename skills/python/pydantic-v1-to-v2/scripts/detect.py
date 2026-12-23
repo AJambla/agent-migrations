@@ -6,10 +6,12 @@ from __future__ import annotations
 import argparse
 import ast
 import fnmatch
+import io
 import json
 from pathlib import Path
 import re
 import sys
+import tokenize
 
 SKILL_NAME = "pydantic-v1-to-v2"
 IGNORE_DIRS = {
@@ -165,6 +167,24 @@ def settings_import_lines(text: str) -> set[int] | None:
     }
 
 
+def code_lines(text: str, raw_lines: list[str]) -> list[str]:
+    """Return lines with comment text blanked out so regexes only see code.
+
+    Falls back to the raw lines when the source cannot be tokenized.
+    """
+    lines = list(raw_lines)
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(text).readline):
+            if tok.type == tokenize.COMMENT:
+                row, col = tok.start
+                if 0 < row <= len(lines):
+                    line = lines[row - 1]
+                    lines[row - 1] = line[:col] + " " * (len(line) - col)
+    except (tokenize.TokenError, SyntaxError):
+        return list(raw_lines)
+    return lines
+
+
 def _is_excluded(rel_path: Path, excludes: list[str]) -> bool:
     if not excludes:
         return False
@@ -206,12 +226,14 @@ def scan_target(target: Path, excludes: list[str] | None = None) -> tuple[int, l
         files_scanned += 1
         rel = rel_path.as_posix()
         settings_lines = settings_import_lines(text) if "BaseSettings" in text else set()
-        for line_no, line in enumerate(text.splitlines(), start=1):
+        raw_lines = text.splitlines()
+        scanned_lines = code_lines(text, raw_lines)
+        for line_no, (line, code) in enumerate(zip(raw_lines, scanned_lines), start=1):
             for rule_id, severity, pattern, message, replacement in RULES:
                 if rule_id == "PYD-007" and settings_lines is not None:
                     matched = line_no in settings_lines
                 else:
-                    matched = bool(pattern.search(line))
+                    matched = bool(pattern.search(code))
                 if matched:
                     findings.append(
                         {
