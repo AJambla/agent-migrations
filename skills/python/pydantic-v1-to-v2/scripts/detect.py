@@ -34,7 +34,7 @@ IGNORE_DIRS = {
 }
 EXTENSIONS = {".py"}
 
-# shortcut: regex line scanner may match comments/strings or non-Pydantic .dict()/.json(); upgrade to libcst/ast-grep in v0.3
+# The default severity for PYD-004 applies unless all calls on a line look like HTTP.
 RULES: list[tuple[str, str, re.Pattern[str], str, str]] = [
     (
         "PYD-001",
@@ -151,13 +151,88 @@ RULES: list[tuple[str, str, re.Pattern[str], str, str]] = [
 ]
 
 
-def settings_import_lines(text: str) -> set[int] | None:
-    """Return import statement lines, or fall back to line matching for invalid syntax."""
+def _http_request(node: ast.expr | None) -> bool:
+    if isinstance(node, ast.Await):
+        node = node.value
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id in {"httpx", "requests"}
+        and node.func.attr in {"get", "post", "put", "patch", "delete", "head", "options", "request"}
+    )
+
+
+class _JsonCalls(ast.NodeVisitor):
+    """Track simple response assignments within a single block, without importing user code."""
+
+    RESPONSE_NAMES = {"response", "resp"}
+
+    def __init__(self) -> None:
+        self.responses = self.RESPONSE_NAMES.copy()
+        self.http_lines: set[int] = set()
+        self.other_lines: set[int] = set()
+
+    def _parameter_names(self, args: ast.arguments) -> set[str]:
+        responses = self.RESPONSE_NAMES.copy()
+        for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs):
+            if arg.annotation is None:
+                continue
+            annotation = ast.unparse(arg.annotation)
+            if annotation in {"requests.Response", "httpx.Response"}:
+                responses.add(arg.arg)
+            else:
+                responses.discard(arg.arg)
+        return responses
+
+    def generic_visit(self, node: ast.AST) -> None:
+        # A binding in one branch or function must not affect its siblings.
+        for field, value in ast.iter_fields(node):
+            if isinstance(value, ast.AST):
+                self.visit(value)
+            elif isinstance(value, list):
+                outer = self.responses
+                if field == "body" and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    self.responses = self._parameter_names(node.args)
+                elif field == "body" and isinstance(node, ast.ClassDef):
+                    self.responses = self.RESPONSE_NAMES.copy()
+                elif value and isinstance(value[0], ast.stmt):
+                    self.responses = outer.copy()
+                for item in value:
+                    if isinstance(item, ast.AST):
+                        self.visit(item)
+                self.responses = outer
+
+        if isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for target in targets:
+                if not isinstance(target, ast.Name):
+                    continue
+                if _http_request(node.value):
+                    self.responses.add(target.id)
+                else:
+                    self.responses.discard(target.id)
+
+    def visit_Call(self, node: ast.Call) -> None:
+        if isinstance(node.func, ast.Attribute) and node.func.attr == "json":
+            receiver = node.func.value
+            http = _http_request(receiver) or (
+                isinstance(receiver, ast.Name) and receiver.id in self.responses
+            )
+            lines = self.http_lines if http else self.other_lines
+            lines.add(node.func.end_lineno or node.lineno)
+        self.generic_visit(node)
+
+
+def _source_context(text: str) -> tuple[set[int] | None, set[int]]:
+    """Keep the regex fallback for files with incomplete syntax."""
+    if "BaseSettings" not in text and ".json" not in text:
+        return set(), set()
     try:
         tree = ast.parse(text)
-    except SyntaxError:
-        return None
-    return {
+    except (SyntaxError, RecursionError):
+        return None, set()
+    settings = {
         node.lineno
         for node in ast.walk(tree)
         if isinstance(node, ast.ImportFrom)
@@ -165,21 +240,34 @@ def settings_import_lines(text: str) -> set[int] | None:
         and node.module == "pydantic"
         and any(alias.name == "BaseSettings" for alias in node.names)
     }
+    calls = _JsonCalls()
+    try:
+        calls.visit(tree)
+    except RecursionError:
+        return settings, set()
+    return settings, calls.http_lines - calls.other_lines
 
 
 def code_lines(text: str, raw_lines: list[str]) -> list[str]:
-    """Return lines with comment text blanked out so regexes only see code.
+    """Mask comments and string literals, including multiline docstrings.
 
     Falls back to the raw lines when the source cannot be tokenized.
     """
     lines = list(raw_lines)
     try:
         for tok in tokenize.generate_tokens(io.StringIO(text).readline):
-            if tok.type == tokenize.COMMENT:
-                row, col = tok.start
-                if 0 < row <= len(lines):
-                    line = lines[row - 1]
-                    lines[row - 1] = line[:col] + " " * (len(line) - col)
+            if tok.type not in (tokenize.COMMENT, tokenize.STRING):
+                continue
+            # Before Python 3.12 the tokenizer includes live expressions in f-string tokens.
+            if tok.type == tokenize.STRING and re.match("(?i)r?f", tok.string):
+                continue
+            start, left = tok.start
+            end, right = tok.end
+            for row in range(start, end + 1):
+                line = lines[row - 1]
+                a = left if row == start else 0
+                b = right if row == end else len(line)
+                lines[row - 1] = line[:a] + " " * (b - a) + line[b:]
     except (tokenize.TokenError, SyntaxError):
         return list(raw_lines)
     return lines
@@ -225,8 +313,8 @@ def scan_target(target: Path, excludes: list[str] | None = None) -> tuple[int, l
             continue
         files_scanned += 1
         rel = rel_path.as_posix()
-        settings_lines = settings_import_lines(text) if "BaseSettings" in text else set()
-        raw_lines = text.splitlines()
+        settings_lines, http_lines = _source_context(text)
+        raw_lines = text.split("\n")
         scanned_lines = code_lines(text, raw_lines)
         for line_no, (line, code) in enumerate(zip(raw_lines, scanned_lines), start=1):
             for rule_id, severity, pattern, message, replacement in RULES:
@@ -235,6 +323,9 @@ def scan_target(target: Path, excludes: list[str] | None = None) -> tuple[int, l
                 else:
                     matched = bool(pattern.search(code))
                 if matched:
+                    if rule_id == "PYD-004" and line_no in http_lines:
+                        severity = "warning"
+                        message = "Possible HTTP response .json() call. Check the receiver before migrating."
                     findings.append(
                         {
                             "file": rel,
