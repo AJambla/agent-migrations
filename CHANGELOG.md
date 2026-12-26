@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Generate a reproducible skill index with `scripts/build_catalog.py` by @Alper-YLMZ (issue #6)
 - Canonical scanner JSON output schema specification in `docs/scanner-schema.md` (linked from `CONTRIBUTING.md`, `skills/_template/SKILL.md`, `Project-docs/API.md`, and `Project-docs/Database.md`) (issue #83)
 - Check that the before fixtures trigger every error rule in the React and Pydantic scanners by @Alper-YLMZ (issue #57)
 - Governance and trust files: `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `KNOWN_LIMITATIONS.md`, `.github/CODEOWNERS`, `.github/MERGE_CHECKLIST.md`, and `.github/dependabot.yml`
@@ -17,10 +18,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Unit tests for scanner rule metadata in `tests/test_rule_metadata.py` by @AnkitPorwal04 in #60
 - First-time and returning contributor greeting workflow (`.github/workflows/greet-first-time-contributor.yml`)
 - Scaffold a migration skill and its fixture directories with `scripts/new_skill.py` by @Alper-YLMZ (issue #48)
+- Scheduled external link check by @dantebo3010 (#49)
 
 ### Changed
 - Synced `Project-docs/.planning/ROADMAP.md` and `Project-docs/.planning/STATE.md` with shipped v0.1.x–v0.2.0 checks (issue #82)
 - Require a new Git branch reminder in the body of each `SKILL.md` by @Alper-YLMZ (issue #22)
+
 - Pinned all GitHub Actions in `.github/workflows/*.yml` to full commit SHAs
 - Updated `.github/workflows/validate.yml` to run `scripts/ci_check.py` with clean-tree verification
 - Updated `.github/pull_request_template.md` with contributor credit, changelog line, and risk/false-positive impact fields
@@ -34,3 +37,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - `skills/js/react-18-to-19`
 - Skill validator (`scripts/validate_skills.py`) and fixture-backed unit tests (`tests/test_validate_skills.py`, `tests/test_skills_fixtures.py`)
 - Reusable skill template (`skills/_template/`)
+  

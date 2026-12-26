@@ -46,6 +46,19 @@ class TestSkillFixtures(unittest.TestCase):
                     result = _run(scripts / "verify.py", tmp)
                     self.assertEqual(result.returncode, status, result.stdout + result.stderr)
 
+    def test_pydantic_ignores_commented_out_apis(self) -> None:
+        scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            for source, status in (
+                ("# Previously used model.dict()\ndata = 1\n", 0),
+                ("x = 1  # old: model.dict()\n", 0),
+                ("x = model.dict()  # still v1\n", 1),
+            ):
+                with self.subTest(source=source):
+                    (Path(tmp) / "client.py").write_text(source, encoding="utf-8")
+                    result = _run(scripts / "verify.py", tmp)
+                    self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+
     def test_pydantic_extra_v1_methods(self) -> None:
         scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
         before = ROOT / "fixtures/pydantic-v1-to-v2/before"
@@ -300,7 +313,7 @@ class TestSkillFixtures(unittest.TestCase):
     def test_severity_filter_and_quiet_mode(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             sample = Path(tmp) / "models.py"
-            sample.write_text("# comment about __fields__\n", encoding="utf-8")
+            sample.write_text("names = Model.__fields__\n", encoding="utf-8")
             detect = ROOT / "skills/python/pydantic-v1-to-v2/scripts/detect.py"
             verify = ROOT / "skills/python/pydantic-v1-to-v2/scripts/verify.py"
 
