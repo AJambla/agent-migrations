@@ -31,7 +31,22 @@ IGNORE_DIRS = {
 }
 EXTENSIONS = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"}
 
-# shortcut: regex line scanner may match comments/strings; upgrade to ast-grep/GritQL in v0.3
+# Keep quoted strings for rules that match imports and JSX string refs.
+_TOKENS = re.compile(
+    r"""'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`"""
+    r"""|\\/|//[^\n]*|/\*.*?\*/""",
+    re.DOTALL,
+)
+
+
+def _mask_comments(match: re.Match[str]) -> str:
+    token = match.group()
+    if token.startswith(("//", "/*")):
+        # Retain line numbers and keep identifiers on either side of a comment separate.
+        return " " + "\n" * token.count("\n")
+    return token
+
+
 RULES: list[tuple[str, str, re.Pattern[str], str, str]] = [
     (
         "R19-001",
@@ -153,11 +168,10 @@ def scan_target(target: Path, excludes: list[str] | None = None) -> tuple[int, l
             continue
         files_scanned += 1
         rel = rel_path.as_posix()
-        for line_no, line in enumerate(text.splitlines(), start=1):
-            stripped = line.lstrip()
+        raw_lines = text.split("\n")
+        code = _TOKENS.sub(_mask_comments, text)
+        for line_no, line in enumerate(code.split("\n"), start=1):
             for rule_id, severity, pattern, message, replacement in RULES:
-                if rule_id == "R19-011" and stripped.startswith(("//", "/*", "*")):
-                    continue
                 if pattern.search(line):
                     findings.append(
                         {
@@ -167,7 +181,7 @@ def scan_target(target: Path, excludes: list[str] | None = None) -> tuple[int, l
                             "severity": severity,
                             "message": message,
                             "replacement": replacement,
-                            "snippet": line.strip()[:160],
+                            "snippet": raw_lines[line_no - 1].strip()[:160],
                         }
                     )
     return files_scanned, findings
