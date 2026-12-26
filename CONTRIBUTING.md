@@ -12,8 +12,8 @@ Add a single production edge case you survived to `skills/<ecosystem>/<skill>/re
 - **Provenance:** version range + official changelog/doc link
 
 ### Tier 2 — New Migration Skill PR
-1. Copy `skills/_template/` to `skills/<ecosystem>/<package>-<from>-to-<to>/`.
-2. Update `SKILL.md` frontmatter (`name` must match the folder name in kebab-case, `<= 200` lines).
+1. From the repository root, run `python scripts/new_skill.py --ecosystem js --name vite-v5-to-v6 --from 5.x --to 6.x` with your own package and versions. This copies the template files and creates empty `before/` and `expected/` fixture directories. It refuses to overwrite either destination.
+2. Replace the sample description and check the provisional risk level and verification date in `SKILL.md` (`name` must match the folder name in kebab-case, `<= 200` lines).
 3. Fill in `scripts/detect.py`, `scripts/verify.py`, `references/breaking-changes.md`, and `references/gotchas.md`.
 4. Keep scripts **stdlib-only, read-only, offline, and self-contained** (see [AGENTS.md](AGENTS.md)).
 5. Conform scanner JSON output to the canonical schema in [docs/scanner-schema.md](docs/scanner-schema.md).

@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Open PR limit workflow (`.github/workflows/limit-open-prs.yml`)
 - Unit tests for scanner rule metadata in `tests/test_rule_metadata.py` by @AnkitPorwal04 in #60
 - First-time and returning contributor greeting workflow (`.github/workflows/greet-first-time-contributor.yml`)
+- Scaffold a migration skill and its fixture directories with `scripts/new_skill.py` by @Alper-YLMZ (issue #48)
 - Scheduled external link check by @dantebo3010 (#49)
 
 ### Changed
