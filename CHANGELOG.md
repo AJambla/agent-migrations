@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Scheduled external link check by @dantebo3010 (#49)
 
 ### Changed
+- Ignore React comments and Python docstrings, and report likely HTTP `.json()` calls as warnings by @Alper-YLMZ (issue #3)
 - Synced `Project-docs/.planning/ROADMAP.md` and `Project-docs/.planning/STATE.md` with shipped v0.1.x–v0.2.0 checks (issue #82)
 - Require a new Git branch reminder in the body of each `SKILL.md` by @Alper-YLMZ (issue #22)
 

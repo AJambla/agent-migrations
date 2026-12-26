@@ -59,6 +59,93 @@ class TestSkillFixtures(unittest.TestCase):
                     result = _run(scripts / "verify.py", tmp)
                     self.assertEqual(result.returncode, status, result.stdout + result.stderr)
 
+    def test_python_docstrings_preserve_live_code_and_line_numbers(self) -> None:
+        scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            source = (
+                '"""Old examples:\nuser.dict()\nuser.json()\n"""\n'
+                'def encode(user):\n'
+                '    """Previously used user.parse_raw()."""; return user.dict()\n'
+            )
+            (Path(tmp) / "model.py").write_text(source, encoding="utf-8")
+            result = _run(scripts / "verify.py", tmp, "--json")
+            self.assertEqual(result.returncode, 1, result.stderr)
+            findings = json.loads(result.stdout)["findings"]
+            self.assertEqual([(f["rule_id"], f["line"]) for f in findings], [("PYD-003", 6)])
+
+    def test_http_json_is_advisory_for_detect_and_verify(self) -> None:
+        scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "client.py").write_text(
+                "# Previously used model.dict()\n"
+                "data = response.json()\n"
+                "result = requests.get(url, params=dict(a=1)).json()\n"
+                "reply = httpx.post(url)\n"
+                "return_value = reply.json()\n",
+                encoding="utf-8",
+            )
+            for name, status in (("detect.py", 1), ("verify.py", 0)):
+                with self.subTest(script=name):
+                    result = _run(scripts / name, tmp, "--json")
+                    self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+                    findings = json.loads(result.stdout)["findings"]
+                    self.assertEqual(
+                        [(f["rule_id"], f["severity"], f["line"]) for f in findings],
+                        [("PYD-004", "warning", line) for line in (2, 3, 5)],
+                    )
+                    self.assertEqual(_run(scripts / name, tmp, "--severity", "error").returncode, 0)
+
+    def test_http_json_does_not_hide_model_calls(self) -> None:
+        verify = ROOT / "skills/python/pydantic-v1-to-v2/scripts/verify.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "models.py").write_text(
+                "a = response.json(), model.json()\n"
+                "response = User.parse_obj(data)\n"
+                "b = response.json()\n",
+                encoding="utf-8",
+            )
+            result = _run(verify, tmp, "--json", "--severity", "error")
+            self.assertEqual(result.returncode, 1)
+            findings = json.loads(result.stdout)["findings"]
+            self.assertEqual([f["line"] for f in findings if f["rule_id"] == "PYD-004"], [1, 3])
+
+    def test_http_bindings_do_not_leak_into_model_code(self) -> None:
+        verify = ROOT / "skills/python/pydantic-v1-to-v2/scripts/verify.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "client.py").write_text(
+                "reply = httpx.get(url)\n"
+                "def encode(reply: User):\n"
+                "    return reply.json()\n"
+                "data = reply.json()\n"
+                "reply: User = User()\n"
+                "serialized = reply.json()\n",
+                encoding="utf-8",
+            )
+            result = _run(verify, tmp, "--json")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            findings = json.loads(result.stdout)["findings"]
+            self.assertEqual(
+                [(f["line"], f["severity"]) for f in findings],
+                [(3, "error"), (4, "warning"), (6, "error")],
+            )
+
+    def test_typed_parameters_take_precedence_over_response_names(self) -> None:
+        verify = ROOT / "skills/python/pydantic-v1-to-v2/scripts/verify.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "views.py").write_text(
+                "def decode(payload: httpx.Response, response: User):\n"
+                "    data = payload.json()\n"
+                "    return response.json()\n",
+                encoding="utf-8",
+            )
+            result = _run(verify, tmp, "--json")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            findings = json.loads(result.stdout)["findings"]
+            self.assertEqual(
+                [(f["line"], f["severity"]) for f in findings],
+                [(2, "warning"), (3, "error")],
+            )
+
     def test_pydantic_extra_v1_methods(self) -> None:
         scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
         before = ROOT / "fixtures/pydantic-v1-to-v2/before"
@@ -73,6 +160,42 @@ class TestSkillFixtures(unittest.TestCase):
             ("PYD-016", "warning"),
         ):
             self.assertEqual(by_rule.get(rule_id), severity)
+
+    def test_react_comments_do_not_block_verification(self) -> None:
+        scripts = ROOT / "skills/js/react-18-to-19/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "App.tsx").write_text(
+                "// ReactDOM.render(<App />, el);\n"
+                "const href = 'https://example.org'; /* ReactDOM.hydrate(app, el);\n"
+                "findDOMNode(el);\n"
+                "*/ const view = <App />; // useFormState\n"
+                'const item = <div>{/* <input ref="old" /> */}</div>;\n',
+                encoding="utf-8",
+            )
+            for name in ("detect.py", "verify.py"):
+                result = _run(scripts / name, tmp, "--json")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(json.loads(result.stdout)["findings"], [])
+
+    def test_react_keeps_code_around_comments_and_quoted_delimiters(self) -> None:
+        verify = ROOT / "skills/js/react-18-to-19/scripts/verify.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            source = (
+                "const url = 'https://example.org'; ReactDOM.render(app, el); // findDOMNode(el)\n"
+                'const marker = "/*"; /* useFormState */ const el = <input ref="old" />;\n'
+                "/* old code\n"
+                "*/ ReactDOM.hydrate(app, el);\n"
+                "import renderer from 'react-test-renderer';\n"
+            )
+            (Path(tmp) / "App.jsx").write_text(source, encoding="utf-8")
+            result = _run(verify, tmp, "--json")
+            self.assertEqual(result.returncode, 1)
+            findings = json.loads(result.stdout)["findings"]
+            self.assertEqual(
+                [(f["rule_id"], f["line"]) for f in findings],
+                [("R19-001", 1), ("R19-011", 2), ("R19-002", 4), ("R19-010", 5)],
+            )
+            self.assertEqual(findings[0]["snippet"], source.splitlines()[0])
 
     def test_react_string_refs(self) -> None:
         scripts = ROOT / "skills/js/react-18-to-19/scripts"
