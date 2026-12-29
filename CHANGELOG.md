@@ -33,6 +33,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Updated `.github/pull_request_template.md` with contributor credit, changelog line, and risk/false-positive impact fields
 - Updated `CONTRIBUTING.md` to require hand-verified fixtures for Tier 3 Gold PRs
 
+### Fixed
+- Close `HTTPError` responses in `scripts/check_external_links.py` and verify closure in tests by @Song-d-s (issue #102)
+
 ## [0.1.0] - Initial Release
 
 ### Added

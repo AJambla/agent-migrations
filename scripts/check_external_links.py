@@ -50,9 +50,12 @@ def check_url(url: str, opener=urlopen, timeout: float = 15.0) -> int | None:
             with opener(request, timeout=timeout) as response:
                 return response.status
         except HTTPError as error:
-            if method == "HEAD" and error.code in (403, 405):
-                continue
-            return error.code
+            try:
+                if method == "HEAD" and error.code in (403, 405):
+                    continue
+                return error.code
+            finally:
+                error.close()
         except (URLError, TimeoutError, OSError):
             return None
     return None
