@@ -10,19 +10,21 @@
 
 | Version | Phase | Status | What Ships |
 | :--- | :--- | :--- | :--- |
-| **`v0.1.0`** | **Phases 1–4** | Done | Repo foundation, validator, 2 starter skills (`pydantic-v1-to-v2`, `react-18-to-19`), baseline CI |
-| **`v0.2.0`** | **Phase 6** | Done | Security checks, JSON schema, `build_catalog.py`, `new_skill.py`, cross-OS CI, `release.yml`, `contribute-migration` |
-| **`v0.3.0`** | **Phase 7** | Next | `tailwind-v3-to-v4` (**#7**), `langchain-to-langgraph` (**#9**), `detect_stack.py` |
-| **`v0.4.0`** | **Phase 8** | Planned | Benchmark harness (**#31**), GitHub Pages catalog (**#32**), `skills.sh` (**#33**), prompt recipes |
-| **`v0.5.0`** | **Phase 9** | Planned | `codemod.py --dry-run` (**#26**), `ast-grep` (**#28**), `libcst` (**#29**), real-repo FP sweep |
-| **`v0.6.0`** | **Phase 10** | Planned | Next.js `13 -> 16` chain (**#38–#40**), multi-hop graph (**#30**), Renovate/Dependabot Action (**#33**), freshness check |
+| **`v0.1.0`** | **Phases 1–4** | Released | Repo foundation, validator, 2 starter skills (`pydantic-v1-to-v2`, `react-18-to-19`), baseline CI |
+| **`v0.2.0`** | **Hardening (Part 1)** | Released (PR **#77**) | Security checks, `--format json\|text`, `--severity`/`--quiet`, FAQ, rule metadata tests *(merged to `main`, untagged)* |
+| **`v0.3.0`** | **Phase 6 (Part 1)** | Released (PR **#90**) | JSON schema (**#83**), `build_catalog.py` (**#6**), error-rule fixtures (**#57**), external link check (**#49**) *(current latest tag on `main`)* |
+| **`v0.3.1`** | **Phase 6 (Wrap-up)** | On `develop` | Cross-OS CI (**#25**), `new_skill.py` (**#48**), `release.yml` (**#56**), `contribute-migration` (**#10**) |
+| **`v0.4.0`** | **Phase 7** | **Next** | `tailwind-v3-to-v4` (**#7**), `langchain-to-langgraph` (**#9**), `detect_stack.py` |
+| **`v0.5.0`** | **Phase 8** | Planned | Benchmark harness (**#31**), GitHub Pages catalog (**#32**), `skills.sh` (**#33**), prompt recipes |
+| **`v0.6.0`** | **Phase 9** | Planned | `codemod.py --dry-run` (**#26**), `ast-grep` (**#28**), `libcst` (**#29**), real-repo FP sweep |
+| **`v0.7.0`** | **Phase 10** | Planned | Next.js `13 -> 16` chain (**#38–#40**), multi-hop graph (**#30**), Renovate/Dependabot Action (**#33**), freshness check |
 | **`v1.0.0`** | **Phase 11 (Wave 1)** | Planned | Stable schema/contract, Wave 1 skills (**#41–#47**), public benchmarks |
 | **`v1.x+`** | **Phase 11 (Waves 2–3)** | Planned | Enterprise/Mobile (Java, Rust, .NET, Rails, Laravel, Swift/Flutter) + Infra/AI SDKs (Terraform, K8s, Actions, Docker, AI SDKs) |
 
 **Versioning rule:**
-- **Patch (`v0.2.1`):** Bug fixes, gotcha additions, or doc updates.
-- **Minor (`v0.3.0`):** New migration skills or backward-compatible features.
-- **Major (`v1.0.0`):** Stable scanner/skill contract backed by benchmark proof and Wave 1 coverage.
+- **Patch (`v0.3.1`):** Bug fixes, gotcha additions, CI/doc wrap-ups.
+- **Minor (`v0.4.0`):** New migration skills or backward-compatible features.
+- **Major (`v1.0.0` / `v2.0.0`):** Stable contract release (`v1.0.0`) or breaking contract changes (`v2.0.0`).
 
 ---
 
@@ -37,13 +39,13 @@
 
 ## Future Roadmap (Phases 7–11)
 
-### Phase 7: Core Skills Pack (`v0.3`) — *Adoption + Real Use*
+### Phase 7: Core Skills Pack (`v0.4.0`) — *Adoption + Real Use*
 
 - [ ] `js/tailwind-v3-to-v4` (**#7**) — CSS-first `@theme`, removed `@tailwind` directives, renamed utilities, `npx @tailwindcss/upgrade`
 - [ ] `python/langchain-to-langgraph` (**#9**) — legacy chains/agents to `StateGraph`
 - [ ] *(Planned)* `scripts/detect_stack.py` — inspect `package.json`, `pyproject.toml`, `go.mod`, etc. and recommend matching migration skills
 
-### Phase 8: Proof & Discovery (`v0.4`) — *Stars + Trust*
+### Phase 8: Proof & Discovery (`v0.5.0`) — *Stars + Trust*
 
 - [ ] Agent evaluation benchmark harness (**#31**) — compare raw agent vs. agent + skill (pass rate, leftover deprecated APIs, token cost)
 - [ ] Lightweight searchable GitHub Pages catalog browser from `catalog.json` (**#32**)
@@ -51,14 +53,14 @@
 - [ ] *(Planned)* Agent-agnostic prompt recipes for Claude Code, Cursor, Codex, and GitHub Copilot
 - [ ] *(Planned)* Public benchmark report table updated on each release
 
-### Phase 9: Production Precision (`v0.5`) — *Deep Reliability*
+### Phase 9: Production Precision (`v0.6.0`) — *Deep Reliability*
 
 - [ ] Optional `scripts/codemod.py --dry-run` wrapper contract (**#26**)
 - [ ] Optional `--engine ast-grep` / `GritQL` rule pack for `js/react-18-to-19` (**#28**)
 - [ ] Optional `--engine libcst` AST engine for `python/pydantic-v1-to-v2` (**#29**)
 - [ ] *(Planned)* Real-repo false-positive sweep — populate `fixtures/xrepo-manifest.json` with pinned OSS repos and run weekly checks
 
-### Phase 10: Multi-Hop & Automation (`v0.6`) — *Scale + CI Integration*
+### Phase 10: Multi-Hop & Automation (`v0.7.0`) — *Scale + CI Integration*
 
 - [ ] Next.js multi-hop skill chain:
   - `js/nextjs-13-to-14` (**#38**)
@@ -68,7 +70,7 @@
 - [ ] Renovate / Dependabot suggestion GitHub Action (**#33**, part 2)
 - [ ] *(Planned)* Skill freshness policy — auto-flag skills whose `last_verified` date is older than 6 months
 
-### Phase 11: Multi-Ecosystem Scale (`v1.0+`) — *Broad Market Coverage*
+### Phase 11: Multi-Ecosystem Scale (`v1.0.0` / `v1.x+`) — *Broad Market Coverage*
 
 Because every scanner is zero-dependency Python 3.10+ stdlib, `agent-migrations` can scale across code, config, and infrastructure stacks in **3 waves**:
 
