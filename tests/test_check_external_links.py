@@ -29,6 +29,7 @@ class ClassifyTest(unittest.TestCase):
 
     def test_head_403_falls_back_to_get(self):
         methods = []
+        errors = []
 
         class Response:
             status = 200
@@ -42,11 +43,27 @@ class ClassifyTest(unittest.TestCase):
         def opener(request, timeout):
             methods.append(request.get_method())
             if request.get_method() == "HEAD":
-                raise HTTPError(request.full_url, 403, "Forbidden", {}, None)
+                error = HTTPError(request.full_url, 403, "Forbidden", {}, None)
+                self.addCleanup(error.close)
+                errors.append(error)
+                raise error
             return Response()
 
         self.assertEqual(MODULE.check_url("https://real.test/", opener=opener), 200)
         self.assertEqual(methods, ["HEAD", "GET"])
+        self.assertTrue(all(error.closed for error in errors))
+
+    def test_non_fallback_http_error_is_closed(self):
+        errors = []
+
+        def opener(request, timeout):
+            error = HTTPError(request.full_url, 404, "Not Found", {}, None)
+            self.addCleanup(error.close)
+            errors.append(error)
+            raise error
+
+        self.assertEqual(MODULE.check_url("https://real.test/", opener=opener), 404)
+        self.assertTrue(all(error.closed for error in errors))
 
 
 if __name__ == "__main__":
