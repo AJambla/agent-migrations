@@ -4,6 +4,28 @@
 
 ---
 
+## Version & Phase Overview
+
+**Phases** track internal build order. **Versions** (`vX.Y.Z`) track public releases. Each completed phase maps to one minor release.
+
+| Version | Phase | Status | What Ships |
+| :--- | :--- | :--- | :--- |
+| **`v0.1.0`** | **Phases 1–4** | Done | Repo foundation, validator, 2 starter skills (`pydantic-v1-to-v2`, `react-18-to-19`), baseline CI |
+| **`v0.2.0`** | **Phase 6** | Done | Security checks, JSON schema, `build_catalog.py`, `new_skill.py`, cross-OS CI, `release.yml`, `contribute-migration` |
+| **`v0.3.0`** | **Phase 7** | Next | `tailwind-v3-to-v4` (**#7**), `langchain-to-langgraph` (**#9**), `detect_stack.py` |
+| **`v0.4.0`** | **Phase 8** | Planned | Benchmark harness (**#31**), GitHub Pages catalog (**#32**), `skills.sh` (**#33**), prompt recipes |
+| **`v0.5.0`** | **Phase 9** | Planned | `codemod.py --dry-run` (**#26**), `ast-grep` (**#28**), `libcst` (**#29**), real-repo FP sweep |
+| **`v0.6.0`** | **Phase 10** | Planned | Next.js `13 -> 16` chain (**#38–#40**), multi-hop graph (**#30**), Renovate/Dependabot Action (**#33**), freshness check |
+| **`v1.0.0`** | **Phase 11 (Wave 1)** | Planned | Stable schema/contract, Wave 1 skills (**#41–#47**), public benchmarks |
+| **`v1.x+`** | **Phase 11 (Waves 2–3)** | Planned | Enterprise/Mobile (Java, Rust, .NET, Rails, Laravel, Swift/Flutter) + Infra/AI SDKs (Terraform, K8s, Actions, Docker, AI SDKs) |
+
+**Versioning rule:**
+- **Patch (`v0.2.1`):** Bug fixes, gotcha additions, or doc updates.
+- **Minor (`v0.3.0`):** New migration skills or backward-compatible features.
+- **Major (`v1.0.0`):** Stable scanner/skill contract backed by benchmark proof and Wave 1 coverage.
+
+---
+
 ## Completed Foundation (v0.1.0 – Phase 6)
 
 | Phase | Name | Deliverables | Status |
