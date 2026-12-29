@@ -240,5 +240,17 @@ class TestValidateSkills(unittest.TestCase):
             errors = validate_skill(skill_dir)
             self.assertTrue(any("UTF-8" in e for e in errors), errors)
 
+    def test_contribute_migration_meta_skill(self) -> None:
+        meta_skill = Path(__file__).resolve().parent.parent / "skills" / "contribute-migration" / "SKILL.md"
+        text = meta_skill.read_text(encoding="utf-8")
+        self.assertLessEqual(len(text.splitlines()), 200)
+        meta, body = parse_frontmatter(text)
+        self.assertEqual(meta.get("name"), "contribute-migration")
+        self.assertTrue(isinstance(meta.get("description"), str) and meta["description"].strip())
+        self.assertIn("new Git branch", body)
+        self.assertIn("Provenance rule", body)
+        self.assertIn("Zero hallucination", body)
+
+
 if __name__ == "__main__":
     unittest.main()
