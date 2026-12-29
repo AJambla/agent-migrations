@@ -7,7 +7,7 @@ Official guide: https://docs.pydantic.dev/latest/migration/
 | `PYD-001` | `@validator("field")` | `@field_validator("field")` + `@classmethod` | Auto (bump-pydantic) | `error` |
 | `PYD-002` | `@root_validator` | `@model_validator(mode="before" \| "after")` | Manual | `error` |
 | `PYD-003` | `model.dict()` | `model.model_dump()` | Auto | `error` |
-| `PYD-004` | `model.json()` | `model.model_dump_json()` | Auto (check httpx/requests) | `error` |
+| `PYD-004` | `model.json()` | `model.model_dump_json()` | Check the receiver first. Leave HTTP responses unchanged. | `error` for model calls, `warning` for likely HTTP responses |
 | `PYD-005` | `Model.parse_obj(data)` | `Model.model_validate(data)` | Auto | `error` |
 | `PYD-006` | `Model.parse_raw(raw)` | `Model.model_validate_json(raw)` | Auto | `error` |
 | `PYD-007` | `from pydantic import BaseSettings` | `from pydantic_settings import BaseSettings` | Manual + add dep | `error` |

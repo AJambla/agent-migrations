@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Generate a reproducible skill index with `scripts/build_catalog.py` by @Alper-YLMZ (issue #6)
 - Canonical scanner JSON output schema specification in `docs/scanner-schema.md` (linked from `CONTRIBUTING.md`, `skills/_template/SKILL.md`, `Project-docs/API.md`, and `Project-docs/Database.md`) (issue #83)
 - Check that the before fixtures trigger every error rule in the React and Pydantic scanners by @Alper-YLMZ (issue #57)
 - Governance and trust files: `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, `KNOWN_LIMITATIONS.md`, `.github/CODEOWNERS`, `.github/MERGE_CHECKLIST.md`, and `.github/dependabot.yml`
@@ -16,9 +17,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Open PR limit workflow (`.github/workflows/limit-open-prs.yml`)
 - Unit tests for scanner rule metadata in `tests/test_rule_metadata.py` by @AnkitPorwal04 in #60
 - First-time and returning contributor greeting workflow (`.github/workflows/greet-first-time-contributor.yml`)
+- Scaffold a migration skill and its fixture directories with `scripts/new_skill.py` by @Alper-YLMZ (issue #48)
 - Scheduled external link check by @dantebo3010 (#49)
+- Windows and macOS CI matrix jobs in `.github/workflows/validate.yml` (issue #25, PR #94)
+- Release workflow (`.github/workflows/release.yml`) for `develop` to `main` promotions (issue #56)
+- `contribute-migration` meta-skill (`skills/contribute-migration/SKILL.md`) for AI-assisted compliant PRs (issue #10)
 
 ### Changed
+- Ignore React comments and Python docstrings, and report likely HTTP `.json()` calls as warnings by @Alper-YLMZ (issue #3)
 - Synced `Project-docs/.planning/ROADMAP.md` and `Project-docs/.planning/STATE.md` with shipped v0.1.x–v0.2.0 checks (issue #82)
 - Require a new Git branch reminder in the body of each `SKILL.md` by @Alper-YLMZ (issue #22)
 

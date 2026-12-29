@@ -1,54 +1,104 @@
 # Roadmap — agent-migrations
 
-## Milestone 1: v0.1 Working MVP (Shipped — `v0.1.0`)
+> **Dual Goal:** Grow **stars and community adoption** (coverage, proof, zero-friction discovery) alongside **production-grade reliability** (AST precision, real-repo sweeps, multi-hop safety).
 
-| Phase | Name | Goal | Deliverables | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| **1** | **Repo Foundation & Spec** | Initialize git, governance docs, `AGENTS.md`, `CONTRIBUTING.md`, MIT `LICENSE`, and skill template | `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `LICENSE`, `.gitignore`, `skills/_template/` | Done |
-| **2** | **Skill Validator & CI Tests** | Zero-dependency Python validator enforcing `agentskills.io` frontmatter, 4-phase structure, link integrity, and script syntax | `scripts/validate_skills.py`, `tests/test_validate_skills.py` | Done |
-| **3** | **Starter Migration Skills** | Ship 2 industry-grade, fixture-tested migration playbooks (one Python, one JS/TS) | `skills/python/pydantic-v1-to-v2/`, `skills/js/react-18-to-19/`, `fixtures/*`, `tests/test_skills_fixtures.py` | Done |
-| **4** | **GitHub Actions & Community** | Automated validation CI, issue/PR templates, final verification pass | `.github/workflows/validate.yml`, `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md` | Done |
+---
 
-## Shipped Hardening (v0.1.x – v0.2.0)
+## Version & Phase Overview
 
-| Item | Deliverable | Status |
-| :--- | :--- | :--- |
-| Static AST security check (**#5**) | `_check_script_safety` in `scripts/validate_skills.py` | Done |
-| Skill self-containment check (**#50**) | `_check_self_containment` in `scripts/validate_skills.py` | Done |
-| Git branch safety check (**#22**) | New-branch reminder check in `scripts/validate_skills.py` | Done |
-| Unified `--format json\|text` mode (**#27**) | Supported across `detect.py` and `verify.py` (with `--json` alias) | Done |
-| `--severity` filter & `--quiet` mode (**#52**) | Supported across `detect.py` and `verify.py` | Done |
-| Per-rule fixture coverage (**#57**) | Enforced for `error`-severity rules in `tests/test_skills_fixtures.py` | Done |
-| Rule metadata unit tests (PR **#60** / **#51**) | `tests/test_rule_metadata.py` (review remaining scope for **#51**) | Partial / Review |
-| SHA-pinned GitHub Actions (**#25**) | Pinned SHAs enforced by `scripts/check_repo.py` *(Windows/macOS CI matrix still open)* | Partial |
-| Root `CHANGELOG.md` (**#56**) | Added with Keep a Changelog format *(release workflow still open)* | Partial |
-| Single-command CI gate | `scripts/ci_check.py --clean-tree` and `scripts/check_repo.py` | Done |
-| Troubleshooting & FAQ (**#54**) | Added to `README.md` and `CONTRIBUTING.md` | Done |
-| Canonical scanner JSON schema (**#83**) | `docs/scanner-schema.md` linked from `CONTRIBUTING.md`, `Project-docs/API.md`, and `Project-docs/Database.md` | Done |
+**Phases** track internal build order. **Versions** (`vX.Y.Z`) track public releases. Each completed phase maps to one minor release.
 
-## Milestone 2: Ecosystem Expansion (v0.2)
+| Version | Phase | Status | What Ships |
+| :--- | :--- | :--- | :--- |
+| **`v0.1.0`** | **Phases 1–4** | Released | Repo foundation, validator, 2 starter skills (`pydantic-v1-to-v2`, `react-18-to-19`), baseline CI |
+| **`v0.2.0`** | **Hardening (Part 1)** | Released (PR **#77**) | Security checks, `--format json\|text`, `--severity`/`--quiet`, FAQ, rule metadata tests *(merged to `main`, untagged)* |
+| **`v0.3.0`** | **Phase 6 (Part 1)** | Released (PR **#90**) | JSON schema (**#83**), `build_catalog.py` (**#6**), error-rule fixtures (**#57**), external link check (**#49**) *(current latest tag on `main`)* |
+| **`v0.3.1`** | **Phase 6 (Wrap-up)** | On `develop` | Cross-OS CI (**#25**), `new_skill.py` (**#48**), `release.yml` (**#56**), `contribute-migration` (**#10**) |
+| **`v0.4.0`** | **Phase 7** | **Next** | `tailwind-v3-to-v4` (**#7**), `langchain-to-langgraph` (**#9**), `detect_stack.py` |
+| **`v0.5.0`** | **Phase 8** | Planned | Benchmark harness (**#31**), GitHub Pages catalog (**#32**), `skills.sh` (**#33**), prompt recipes |
+| **`v0.6.0`** | **Phase 9** | Planned | `codemod.py --dry-run` (**#26**), `ast-grep` (**#28**), `libcst` (**#29**), real-repo FP sweep |
+| **`v0.7.0`** | **Phase 10** | Planned | Next.js `13 -> 16` chain (**#38–#40**), multi-hop graph (**#30**), Renovate/Dependabot Action (**#33**), freshness check |
+| **`v1.0.0`** | **Phase 11 (Wave 1)** | Planned | Stable schema/contract, Wave 1 skills (**#41–#47**), public benchmarks |
+| **`v1.x+`** | **Phase 11 (Waves 2–3)** | Planned | Enterprise/Mobile (Java, Rust, .NET, Rails, Laravel, Swift/Flutter) + Infra/AI SDKs (Terraform, K8s, Actions, Docker, AI SDKs) |
 
-- **Phase 5 — High-Demand Migrations Pack:**
-  - `js/tailwind-v3-to-v4` (**#7**) — CSS-first `@theme` migration, config conversion, deprecated utilities
-  - `js/nextjs-14-to-16` (**#8**) — async `params`/`searchParams`/`cookies`/`headers`, `proxy`/middleware shifts, official `@next/codemod` wrapper
-  - `python/langchain-to-langgraph` (**#9**) — replacing legacy `AgentExecutor`/chains with `StateGraph`, checkpointers, streaming
-- **Phase 6 — AI-Native Contribution Loop & Tooling:**
-  - `skills/contribute-migration/` meta-skill (**#10**) so coding agents can auto-package gotchas from a real session into a compliant PR.
-  - Automated `catalog.json` index generator (**#6**) matching `Project-docs/Database.md` §4.
-  - `scripts/new_skill.py` CLI scaffolder from `skills/_template` (**#48**).
-  - Scheduled CI workflow to check external upstream doc links (**#49**).
-  - Release workflow for `develop` → `main` promotions (**#56**).
-  - Windows/macOS CI matrix in `.github/workflows/validate.yml` (**#25**).
+**Versioning rule:**
+- **Patch (`v0.3.1`):** Bug fixes, gotcha additions, CI/doc wrap-ups.
+- **Minor (`v0.4.0`):** New migration skills or backward-compatible features.
+- **Major (`v1.0.0` / `v2.0.0`):** Stable contract release (`v1.0.0`) or breaking contract changes (`v2.0.0`).
 
-## Milestone 3: AST Precision & Benchmarks (v0.3)
+---
 
-- **Phase 7 — AST-Aware Detection & Codemod Recipes:**
-  - Reduce regex false positives in comments, docstrings, and non-Pydantic `.json()` (**#3**).
-  - Optional `scripts/codemod.py --dry-run` wrapper contract (**#26**).
-  - Optional `ast-grep` / `GritQL` rule pack for `js/react-18-to-19` (**#28**) and `libcst` engine for `python/pydantic-v1-to-v2` (**#29**).
-  - Multi-hop upgrade graph (**#30**) chaining `nextjs-13-to-14` (**#38**) → `14-to-15` (**#39**) → `15-to-16` (**#40**).
-  - New language slot: `go/go-1-21-to-1-24` (**#47**), plus JS/TS & Python backlog (**#41–#46**).
-- **Phase 8 — Evaluation Harness & Distribution:**
-  - Benchmark suite measuring pass rate, token cost, and leftover deprecated APIs (**#31**).
-  - Lightweight searchable GitHub Pages browser generated from `catalog.json` (**#32**).
-  - Publish to `skills.sh` directory and Renovate/Dependabot suggestion Action (**#33**).
+## Completed Foundation (v0.1.0 – Phase 6)
+
+| Phase | Name | Deliverables | Status |
+| :--- | :--- | :--- | :--- |
+| **1–4** | **MVP Foundation & Starter Skills** | Repo governance, `skills/_template/`, `scripts/validate_skills.py`, `skills/python/pydantic-v1-to-v2/`, `skills/js/react-18-to-19/`, fixtures, baseline CI | **Done** |
+| **6** | **Hardening & Contributor Tooling** | Static AST security check (**#5**), self-containment check (**#50**), branch safety check (**#22**), `--format json\|text` (**#27**), `--severity` & `--quiet` (**#52**), error-rule fixture coverage (**#57**), rule metadata tests (**#51**), comment/docstring/HTTP `.json()` FP fixes (**#3**), `scripts/build_catalog.py` (**#6**), `scripts/new_skill.py` (**#48**), external link check (**#49**), SHA-pinned actions + cross-OS CI (**#25**), `CHANGELOG.md` + `.github/workflows/release.yml` (**#56**), `skills/contribute-migration/SKILL.md` (**#10**), `docs/scanner-schema.md` (**#83**), Troubleshooting & FAQ (**#54**) | **Done** |
+
+---
+
+## Future Roadmap (Phases 7–11)
+
+### Phase 7: Core Skills Pack (`v0.4.0`) — *Adoption + Real Use*
+
+- [ ] `js/tailwind-v3-to-v4` (**#7**) — CSS-first `@theme`, removed `@tailwind` directives, renamed utilities, `npx @tailwindcss/upgrade`
+- [ ] `python/langchain-to-langgraph` (**#9**) — legacy chains/agents to `StateGraph`
+- [ ] *(Planned)* `scripts/detect_stack.py` — inspect `package.json`, `pyproject.toml`, `go.mod`, etc. and recommend matching migration skills
+
+### Phase 8: Proof & Discovery (`v0.5.0`) — *Stars + Trust*
+
+- [ ] Agent evaluation benchmark harness (**#31**) — compare raw agent vs. agent + skill (pass rate, leftover deprecated APIs, token cost)
+- [ ] Lightweight searchable GitHub Pages catalog browser from `catalog.json` (**#32**)
+- [ ] Publish to `skills.sh` directory (**#33**, part 1)
+- [ ] *(Planned)* Agent-agnostic prompt recipes for Claude Code, Cursor, Codex, and GitHub Copilot
+- [ ] *(Planned)* Public benchmark report table updated on each release
+
+### Phase 9: Production Precision (`v0.6.0`) — *Deep Reliability*
+
+- [ ] Optional `scripts/codemod.py --dry-run` wrapper contract (**#26**)
+- [ ] Optional `--engine ast-grep` / `GritQL` rule pack for `js/react-18-to-19` (**#28**)
+- [ ] Optional `--engine libcst` AST engine for `python/pydantic-v1-to-v2` (**#29**)
+- [ ] *(Planned)* Real-repo false-positive sweep — populate `fixtures/xrepo-manifest.json` with pinned OSS repos and run weekly checks
+
+### Phase 10: Multi-Hop & Automation (`v0.7.0`) — *Scale + CI Integration*
+
+- [ ] Next.js multi-hop skill chain:
+  - `js/nextjs-13-to-14` (**#38**)
+  - `js/nextjs-14-to-15` (**#39**)
+  - `js/nextjs-15-to-16` (**#40**)
+- [ ] Multi-hop upgrade graph chaining design & runner (**#30**)
+- [ ] Renovate / Dependabot suggestion GitHub Action (**#33**, part 2)
+- [ ] *(Planned)* Skill freshness policy — auto-flag skills whose `last_verified` date is older than 6 months
+
+### Phase 11: Multi-Ecosystem Scale (`v1.0.0` / `v1.x+`) — *Broad Market Coverage*
+
+Because every scanner is zero-dependency Python 3.10+ stdlib, `agent-migrations` can scale across code, config, and infrastructure stacks in **3 waves**:
+
+#### Wave 1 — Core Languages (Current & Backlogged)
+- **JS/TS:** `js/vite-v5-to-v6` (**#41**), `js/eslint-v8-to-v9` (**#42**), `js/zod-v3-to-v4` (**#43**)
+- **Python:** `python/sqlalchemy-v1-to-v2` (**#44**), `python/fastapi-pydantic-v1-to-v2` (**#45**), `python/pytest-v7-to-v8` (**#46**)
+- **Go:** `go/go-1-21-to-1-24` (**#47**)
+
+#### Wave 2 — Enterprise & Mobile Ecosystems
+- **Java / Kotlin:** Spring Boot `2 -> 3` (`javax` -> `jakarta`), Java `17 -> 21`
+- **Rust:** Edition migrations and major crate upgrades
+- **.NET / C#:** Major .NET / ASP.NET Core upgrades
+- **Ruby:** Rails `7 -> 8`
+- **PHP:** Laravel `10 -> 12`
+- **Mobile (Swift / Flutter):** Swift `5 -> 6`, Flutter `3.x`
+
+#### Wave 3 — Infrastructure, Cloud & AI SDKs
+- **Terraform / OpenTofu:** Provider and module breaking changes
+- **Kubernetes:** Deprecated API version migrations (`v1beta1` -> `v1`)
+- **GitHub Actions / CI YAML:** Deprecated runner/action/syntax upgrades
+- **Docker:** `Dockerfile` / Compose deprecations
+- **AI SDKs:** Fast-moving breaking changes (`langchain`, `openai`, `anthropic`, Vercel `ai` SDK)
+
+> **Rollout rule:** Prove quality and benchmarks in **Wave 1** first. Add each **Wave 2** or **Wave 3** ecosystem starting with 1 flagship skill backed by hand-verified fixtures and official upstream docs. Encourage community PRs via `skills/contribute-migration/SKILL.md`.
+
+---
+
+## Tracking Note
+
+- Master issue triage and dependency map live in GitHub issue **#58**.
+- Open items marked *(Planned)* above are roadmap ideas not yet tracked as standalone GitHub issues.

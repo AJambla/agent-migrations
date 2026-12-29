@@ -9,7 +9,8 @@ Because every scanner must remain **Python 3.10+ stdlib only, offline, and read-
 - **Dynamic imports & aliases:** Re-exported or dynamically resolved symbols (e.g., `getattr(mod, name)`, `importlib.import_module`, deeply aliased barrel files) may be missed.
 - **Cross-file type inference:** Scanners inspect files independently. Calls on variables whose types are defined in another module (e.g., Pydantic v1 models passed through helper functions) can produce false negatives.
 - **Macro / generated code:** Templates, codegen outputs, or runtime-constructed code are not evaluated.
-- **Comment / string edge cases:** Regex-based rules (especially for JS/TS/JSX) can occasionally match deprecated names inside complex string templates or unusual comment syntax, surfacing advisory `warning` findings or rare false positives.
+- **HTTP responses:** `PYD-004` warns on `.json()` for names like `response` and `resp`, direct `requests` or `httpx` requests, and simple assignments from them. Check the receiver before changing code. A model named `response` can produce a warning, and a client hidden behind a wrapper can still produce an error.
+- **Comments and literals:** The Python scanner masks comments and ordinary string literals when tokenization succeeds. The React scanner skips line and block comments while retaining quoted imports and JSX refs. Nested templates and regular expression literals can still confuse the JS/TS patterns.
 - **Verification ≠ runtime correctness:** `verify.py` exiting `0` proves zero `error`-severity legacy patterns remain. Always run the target repository's own typecheck, build, and test suite in Phase 4.
 
 ## Out-of-Sample Coverage

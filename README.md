@@ -128,13 +128,13 @@ Every breaking change and gotcha **must** cite an exact version range and an off
 
 - **Automated CI checks:** `.github/workflows/validate.yml` runs `scripts/validate_skills.py` (schema, line-budget, relative links, `py_compile`) and `unittest` fixture tests (`tests/test_validate_skills.py`, `tests/test_skills_fixtures.py`).
 - **Fixture verification:** Every shipped skill includes `fixtures/<skill>/before/` and `fixtures/<skill>/expected/` proving `detect.py before/` exits `1` (valid `--json`), `verify.py before/` exits `1`, and `verify.py expected/` exits `0`.
-- **Planned next (v0.2 / v0.3):** `js/tailwind-v3-to-v4`, `js/nextjs-14-to-16`, `python/langchain-to-langgraph`, `contribute-migration` meta-skill, `catalog.json` index generator, AST-aware rule packs (`ast-grep` / `GritQL` / `libcst`), and a benchmark harness comparing raw LLM prompts vs. skill-guided migrations. See [ROADMAP.md](Project-docs/.planning/ROADMAP.md).
+- **Planned next (v0.2 / v0.3):** `js/tailwind-v3-to-v4`, `python/langchain-to-langgraph`, AST-aware rule packs (`ast-grep` / `GritQL` / `libcst`), multi-hop upgrade graphs, and a benchmark harness comparing raw LLM prompts vs. skill-guided migrations. See [ROADMAP.md](Project-docs/.planning/ROADMAP.md).
 
 ---
 
 ## Contributing
 
-Fork the repository, branch from **`develop`**, and open all pull requests against **`develop`** (not `main`; `main` is updated from `develop` on major releases). Run `python scripts/validate_skills.py` and `python -m unittest discover -s tests -v` locally before pushing, and see [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for the full checklist and contribution tiers.
+Fork the repository, branch from **`develop`**, and open all pull requests against **`develop`** (not `main`; `main` is updated from `develop` on major releases). AI coding agents can use the [`contribute-migration`](skills/contribute-migration/SKILL.md) meta-skill to package verified findings into a compliant PR. Run `python scripts/validate_skills.py` and `python -m unittest discover -s tests -v` locally before pushing, and see [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for the full checklist and contribution tiers.
 
 ---
 
