@@ -2,6 +2,8 @@
 
 Welcome! This repository is built so both **human developers** and **AI coding agents** can contribute verified migration knowledge with minimal friction.
 
+If you are using an AI coding agent to package findings from a real upgrade session, point it to [`skills/contribute-migration/SKILL.md`](skills/contribute-migration/SKILL.md).
+
 ## Three Contribution Tiers
 
 ### Tier 1 — Gotcha-only PR (2 minutes)

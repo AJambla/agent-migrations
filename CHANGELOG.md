@@ -19,6 +19,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - First-time and returning contributor greeting workflow (`.github/workflows/greet-first-time-contributor.yml`)
 - Scaffold a migration skill and its fixture directories with `scripts/new_skill.py` by @Alper-YLMZ (issue #48)
 - Scheduled external link check by @dantebo3010 (#49)
+- Windows and macOS CI matrix jobs in `.github/workflows/validate.yml` (issue #25, PR #94)
+- Release workflow (`.github/workflows/release.yml`) for `develop` to `main` promotions (issue #56)
+- `contribute-migration` meta-skill (`skills/contribute-migration/SKILL.md`) for AI-assisted compliant PRs (issue #10)
 
 ### Changed
 - Ignore React comments and Python docstrings, and report likely HTTP `.json()` calls as warnings by @Alper-YLMZ (issue #3)

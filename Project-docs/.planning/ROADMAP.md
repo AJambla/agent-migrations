@@ -19,31 +19,31 @@
 | Unified `--format json\|text` mode (**#27**) | Supported across `detect.py` and `verify.py` (with `--json` alias) | Done |
 | `--severity` filter & `--quiet` mode (**#52**) | Supported across `detect.py` and `verify.py` | Done |
 | Per-rule fixture coverage (**#57**) | Enforced for `error`-severity rules in `tests/test_skills_fixtures.py` | Done |
-| Rule metadata unit tests (PR **#60** / **#51**) | `tests/test_rule_metadata.py` (review remaining scope for **#51**) | Partial / Review |
-| SHA-pinned GitHub Actions (**#25**) | Pinned SHAs enforced by `scripts/check_repo.py` *(Windows/macOS CI matrix still open)* | Partial |
-| Root `CHANGELOG.md` (**#56**) | Added with Keep a Changelog format *(release workflow still open)* | Partial |
+| Rule metadata unit tests (PR **#60** / **#51**) | `tests/test_rule_metadata.py` | Done |
+| SHA-pinned GitHub Actions & OS matrix (**#25**) | Pinned SHAs enforced by `scripts/check_repo.py`; Windows/macOS CI matrix in `validate.yml` (PR **#94**) | Done |
+| Root `CHANGELOG.md` & release workflow (**#56**) | `CHANGELOG.md` + `.github/workflows/release.yml` (tag/manual trigger) | Done |
 | Single-command CI gate | `scripts/ci_check.py --clean-tree` and `scripts/check_repo.py` | Done |
 | Troubleshooting & FAQ (**#54**) | Added to `README.md` and `CONTRIBUTING.md` | Done |
 | Canonical scanner JSON schema (**#83**) | `docs/scanner-schema.md` linked from `CONTRIBUTING.md`, `Project-docs/API.md`, and `Project-docs/Database.md` | Done |
 
 ## Milestone 2: Ecosystem Expansion (v0.2)
 
-- **Phase 5 — High-Demand Migrations Pack:**
+- **Phase 5 — High-Demand Migrations Pack (Next):**
   - `js/tailwind-v3-to-v4` (**#7**) — CSS-first `@theme` migration, config conversion, deprecated utilities
-  - `js/nextjs-14-to-16` (**#8**) — async `params`/`searchParams`/`cookies`/`headers`, `proxy`/middleware shifts, official `@next/codemod` wrapper
   - `python/langchain-to-langgraph` (**#9**) — replacing legacy `AgentExecutor`/chains with `StateGraph`, checkpointers, streaming
-- **Phase 6 — AI-Native Contribution Loop & Tooling:**
-  - `skills/contribute-migration/` meta-skill (**#10**) so coding agents can auto-package gotchas from a real session into a compliant PR.
-  - Automated `catalog.json` index generator (**#6**) matching `Project-docs/Database.md` §4.
-  - `scripts/new_skill.py` CLI scaffolder from `skills/_template` (**#48**).
-  - Scheduled CI workflow to check external upstream doc links (**#49**).
-  - Release workflow for `develop` → `main` promotions (**#56**).
-  - Windows/macOS CI matrix in `.github/workflows/validate.yml` (**#25**).
+  - *(Next.js split into multi-hop skills in Phase 7: **#38**, **#39**, **#40**)*
+- **Phase 6 — AI-Native Contribution Loop & Tooling (Done):**
+  - `skills/contribute-migration/SKILL.md` meta-skill (**#10**) so coding agents can auto-package gotchas from a real session into a compliant PR. *(Done)*
+  - Automated `catalog.json` index generator `scripts/build_catalog.py` (**#6**, PR **#87**). *(Done)*
+  - `scripts/new_skill.py` CLI scaffolder from `skills/_template` (**#48**, PR **#88**). *(Done)*
+  - Scheduled CI workflow to check external upstream doc links (**#49**, PR **#89**). *(Done)*
+  - Release workflow `.github/workflows/release.yml` for `develop` → `main` promotions (**#56**). *(Done)*
+  - Windows/macOS CI matrix in `.github/workflows/validate.yml` (**#25**, PR **#94**). *(Done)*
 
 ## Milestone 3: AST Precision & Benchmarks (v0.3)
 
 - **Phase 7 — AST-Aware Detection & Codemod Recipes:**
-  - Reduce regex false positives in comments, docstrings, and non-Pydantic `.json()` (**#3**).
+  - Reduce regex false positives in comments, docstrings, and non-Pydantic `.json()` (**#3**, PRs **#91**, **#92**). *(Done)*
   - Optional `scripts/codemod.py --dry-run` wrapper contract (**#26**).
   - Optional `ast-grep` / `GritQL` rule pack for `js/react-18-to-19` (**#28**) and `libcst` engine for `python/pydantic-v1-to-v2` (**#29**).
   - Multi-hop upgrade graph (**#30**) chaining `nextjs-13-to-14` (**#38**) → `14-to-15` (**#39**) → `15-to-16` (**#40**).
