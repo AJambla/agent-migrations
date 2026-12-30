@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Validate catalog generation and JSON output in the CI gate by @Sinan2114 (issue #108)
 - Generate a reproducible skill index with `scripts/build_catalog.py` by @Alper-YLMZ (issue #6)
 - Canonical scanner JSON output schema specification in `docs/scanner-schema.md` (linked from `CONTRIBUTING.md`, `skills/_template/SKILL.md`, `Project-docs/API.md`, and `Project-docs/Database.md`) (issue #83)
 - Check that the before fixtures trigger every error rule in the React and Pydantic scanners by @Alper-YLMZ (issue #57)
@@ -32,6 +33,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Updated `.github/workflows/validate.yml` to run `scripts/ci_check.py` with clean-tree verification
 - Updated `.github/pull_request_template.md` with contributor credit, changelog line, and risk/false-positive impact fields
 - Updated `CONTRIBUTING.md` to require hand-verified fixtures for Tier 3 Gold PRs
+
+### Fixed
+- Close `HTTPError` responses in `scripts/check_external_links.py` and verify closure in tests by @Song-d-s (issue #102)
 
 ## [0.1.0] - Initial Release
 
