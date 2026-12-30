@@ -166,17 +166,18 @@ def parse_frontmatter(text: str) -> tuple[dict[str, object], str]:
     return data, body
 
 
-def validate_skill(skill_dir: Path) -> list[str]:
-    """Validate a single skill directory and return a list of error messages."""
-    errors: list[str] = []
+def _validate_document(skill_dir: Path, errors: list[str]) -> tuple[dict[str, object], str] | None:
+    """Check SKILL.md and return the parsed document for migration-specific checks."""
     skill_md = skill_dir / "SKILL.md"
     if not skill_md.is_file():
-        return [f"{skill_dir}: missing SKILL.md"]
+        errors.append(f"{skill_dir}: missing SKILL.md")
+        return None
 
     try:
         text = skill_md.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
-        return [f"{skill_dir}: SKILL.md is not valid UTF-8: {exc.reason}"]
+        errors.append(f"{skill_dir}: SKILL.md is not valid UTF-8: {exc.reason}")
+        return None
     line_count = len(text.splitlines())
     if line_count > MAX_SKILL_LINES:
         errors.append(f"{skill_dir}: SKILL.md has {line_count} lines (max {MAX_SKILL_LINES})")
@@ -185,7 +186,7 @@ def validate_skill(skill_dir: Path) -> list[str]:
         meta, body = parse_frontmatter(text)
     except ValueError as exc:
         errors.append(f"{skill_dir}: invalid frontmatter: {exc}")
-        return errors
+        return None
 
     name = meta.get("name")
     if not isinstance(name, str) or not name:
@@ -201,6 +202,37 @@ def validate_skill(skill_dir: Path) -> list[str]:
         errors.append(f"{skill_dir}: missing required frontmatter field 'description'")
     elif len(description) > MAX_DESC_LEN:
         errors.append(f"{skill_dir}: 'description' exceeds {MAX_DESC_LEN} chars")
+
+    skill_root = skill_dir.resolve()
+    for target in _extract_link_targets(body):
+        if target.startswith(("http://", "https://", "mailto:")):
+            continue
+        resolved = (skill_dir / target).resolve()
+        try:
+            resolved.relative_to(skill_root)
+        except ValueError:
+            errors.append(f"{skill_dir}: relative link '{target}' escapes skill directory")
+            continue
+        if not resolved.exists():
+            errors.append(f"{skill_dir}: broken relative link '{target}' in SKILL.md")
+
+    return meta, body
+
+
+def validate_meta_skill(skill_dir: Path) -> list[str]:
+    """Validate a standalone guide without requiring migration scripts or phases."""
+    errors: list[str] = []
+    _validate_document(skill_dir, errors)
+    return errors
+
+
+def validate_skill(skill_dir: Path) -> list[str]:
+    """Validate a migration skill directory and return a list of error messages."""
+    errors: list[str] = []
+    document = _validate_document(skill_dir, errors)
+    if document is None:
+        return errors
+    meta, body = document
 
     if "compatibility" in meta:
         compatibility = meta.get("compatibility")
@@ -241,19 +273,6 @@ def validate_skill(skill_dir: Path) -> list[str]:
         if not (skill_dir / rel_path).is_file():
             errors.append(f"{skill_dir}: missing required file '{rel_path}'")
 
-    skill_root = skill_dir.resolve()
-    for target in _extract_link_targets(body):
-        if target.startswith(("http://", "https://", "mailto:")):
-            continue
-        resolved = (skill_dir / target).resolve()
-        try:
-            resolved.relative_to(skill_root)
-        except ValueError:
-            errors.append(f"{skill_dir}: relative link '{target}' escapes skill directory")
-            continue
-        if not resolved.exists():
-            errors.append(f"{skill_dir}: broken relative link '{target}' in SKILL.md")
-
     scripts_dir = skill_dir / "scripts"
     if scripts_dir.is_dir():
         for py_file in sorted(scripts_dir.glob("*.py")):
@@ -270,7 +289,7 @@ def validate_skill(skill_dir: Path) -> list[str]:
 
 
 def validate_repo(skills_root: Path, include_template: bool = False) -> list[str]:
-    """Validate all skills under skills_root/<ecosystem>/<skill-name>/."""
+    """Validate top-level meta-skills and migration skills grouped by ecosystem."""
     if not skills_root.is_dir():
         return [f"Skills directory not found: {skills_root}"]
 
@@ -280,6 +299,9 @@ def validate_repo(skills_root: Path, include_template: bool = False) -> list[str
 
     for eco_dir in sorted(skills_root.iterdir()):
         if not eco_dir.is_dir() or eco_dir.name.startswith("_"):
+            continue
+        if (eco_dir / "SKILL.md").is_file():
+            errors.extend(validate_meta_skill(eco_dir))
             continue
         for skill_dir in sorted(eco_dir.iterdir()):
             if skill_dir.is_dir() and not skill_dir.name.startswith("_"):
