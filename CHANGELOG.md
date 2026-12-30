@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Add read-only skill recommendations from common dependency manifests by @SatyaA27 (issue #104)
 - Add advisory warnings for shipped skills with verification dates older than 180 days by @SatyaA27 (issue #105)
 - Validate catalog generation and JSON output in the CI gate by @Sinan2114 (issue #108)
 - Generate a reproducible skill index with `scripts/build_catalog.py` by @Alper-YLMZ (issue #6)
