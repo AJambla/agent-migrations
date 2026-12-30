@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
-"""Repository hygiene checks: SHA-pinned workflows, README skill sync, clean tree."""
+"""Repository hygiene checks: workflow pins, README sync, skill freshness, clean tree."""
 
 from __future__ import annotations
 
 import argparse
+from datetime import date
 from pathlib import Path
 import re
 import subprocess
 import sys
 
+if __package__:
+    from .validate_skills import parse_frontmatter
+else:
+    from validate_skills import parse_frontmatter
+
+SKILL_FRESHNESS_DAYS = 180
 USES_RE = re.compile(r"^\s*(?:-\s*)?uses:\s*['\"]?([^'\"\s#]+)['\"]?")
 SHA_REF_RE = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 README_SKILL_LINK_RE = re.compile(r"\(skills/([a-z0-9_-]+)/([a-z0-9-]+)/SKILL\.md\)")
@@ -76,6 +83,31 @@ def check_readme_skill_sync(root: Path) -> list[str]:
     return errors
 
 
+def check_skill_freshness(root: Path, today: date) -> list[str]:
+    """Warn about stale shipped skills. Metadata errors belong to validate_skills.py."""
+    warnings: list[str] = []
+    for eco, name in sorted(discover_skills(root)):
+        path = root / "skills" / eco / name / "SKILL.md"
+        try:
+            frontmatter, _ = parse_frontmatter(path.read_text(encoding="utf-8"))
+            metadata = frontmatter.get("metadata")
+            if not isinstance(metadata, dict):
+                continue
+            value = metadata.get("last_verified", "")
+            verified = date.fromisoformat(value)
+        except (OSError, ValueError):
+            continue
+        if verified.isoformat() != value:
+            continue
+        age = (today - verified).days
+        if age > SKILL_FRESHNESS_DAYS:
+            warnings.append(
+                f"{path.relative_to(root).as_posix()}: metadata.last_verified {verified} "
+                f"is {age} days old (over {SKILL_FRESHNESS_DAYS} days)."
+            )
+    return warnings
+
+
 def git_status_snapshot(root: Path) -> str:
     """Return `git status --porcelain` output for clean-tree comparison."""
     proc = subprocess.run(
@@ -107,6 +139,8 @@ def main(argv: list[str] | None = None) -> int:
     errors: list[str] = []
     errors.extend(check_workflow_pins(root))
     errors.extend(check_readme_skill_sync(root))
+    for warning in check_skill_freshness(root, date.today()):
+        print(f"WARNING: {warning}", file=sys.stderr)
 
     if args.clean_tree:
         status = git_status_snapshot(root)
