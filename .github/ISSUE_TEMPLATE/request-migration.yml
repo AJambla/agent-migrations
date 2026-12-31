@@ -1,13 +1,25 @@
 name: Request a Migration Skill
 description: Suggest a major framework or library upgrade playbook for agent-migrations.
 title: "[Migration]: <package> <from> -> <to>"
-labels: ["migration-request"]
+labels: ["migration-request", "enhancement"]
 body:
-  - type: input
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to propose a new migration skill under `skills/<ecosystem>/<skill-name>/`.
+        Open pull requests against **`develop`** (not `main`).
+  - type: dropdown
     id: ecosystem
     attributes:
       label: Ecosystem
-      placeholder: python, js, go, rust
+      options:
+        - js
+        - python
+        - go
+        - rust
+        - java
+        - dotnet
+        - other
     validations:
       required: true
   - type: input
@@ -25,9 +37,52 @@ body:
     validations:
       required: true
   - type: textarea
-    id: pain_points
+    id: problem
     attributes:
-      label: Common Agent Failure Modes / Breaking Changes
-      description: List deprecated APIs agents keep hallucinating or tricky runtime changes.
+      label: What is the Problem
+      description: Describe the upgrade pain points, breaking changes, or deprecated APIs AI coding agents get wrong.
+      placeholder: Agents frequently mix deprecated v1 APIs with v2 APIs or miss silent runtime changes...
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: Proposed Solution
+      description: Outline the skill path, key rules to detect, references, and fixtures to include.
+      placeholder: |
+        Add `skills/<ecosystem>/<skill-name>/` with:
+        - `SKILL.md` (<= 200 lines)
+        - `scripts/detect.py` and `scripts/verify.py`
+        - `references/breaking-changes.md` and `references/gotchas.md`
+        - Fixtures under `fixtures/<skill-name>/before/` and `expected/`
+    validations:
+      required: true
+  - type: textarea
+    id: preferred
+    attributes:
+      label: What is Preferred
+      description: Preferred contribution tier (Tier 2 skill vs Tier 3 fixture-backed gold), rule priorities, or design preferences.
+      placeholder: e.g. Tier 3 with hand-verified fixtures; prioritize error-severity breaking APIs first.
+    validations:
+      required: false
+  - type: textarea
+    id: restrictions
+    attributes:
+      label: Any Restrictions
+      description: Constraints, non-goals, or repo rules to follow (e.g. PRs target `develop`, stdlib-only offline/read-only scanners, self-contained skills, `SKILL.md <= 200` lines, official upstream URLs for every rule).
+      placeholder: e.g. Do not include third-party dependencies in scanner scripts; avoid speculative rules without official docs.
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Verifiable conditions required to close this issue.
+      value: |
+        - [ ] Passes `python scripts/validate_skills.py`
+        - [ ] Passes `python -m unittest discover -s tests -v`
+        - [ ] Detects legacy patterns accurately in `fixtures/<skill-name>/before/`
+        - [ ] Clean target fixture passes `verify.py` with exit `0`
+        - [ ] Every breaking change and gotcha cites an exact version range and official upstream URL
     validations:
       required: true

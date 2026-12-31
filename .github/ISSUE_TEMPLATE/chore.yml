@@ -1,0 +1,58 @@
+name: Chore / Maintenance
+description: Track repository maintenance, release hygiene, syncing, or housekeeping work.
+title: "[Chore]: <short summary>"
+labels: ["chore"]
+body:
+  - type: input
+    id: area
+    attributes:
+      label: Area / File(s)
+      placeholder: e.g. CHANGELOG.md, Project-docs/.planning/ROADMAP.md, or .github/
+    validations:
+      required: true
+  - type: input
+    id: target_release
+    attributes:
+      label: Target Release (optional)
+      placeholder: e.g. v0.4.0
+    validations:
+      required: false
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the Problem
+      description: Explain what is out of sync, stale, duplicated, or needs cleanup.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: Proposed Solution
+      description: List the specific maintenance or cleanup steps to perform.
+    validations:
+      required: true
+  - type: textarea
+    id: preferred
+    attributes:
+      label: What is Preferred
+      description: Preferred scope, ordering, or formatting convention.
+    validations:
+      required: false
+  - type: textarea
+    id: restrictions
+    attributes:
+      label: Any Restrictions
+      description: Constraints to respect (e.g. PRs target `develop`, keep scope minimal, do not bundle unrelated code changes, preserve commit/action pinning conventions).
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Verifiable conditions required to close this issue.
+      value: |
+        - [ ] Target files are updated and consistent with current repo state
+        - [ ] No unrelated behavior or files modified
+        - [ ] Passes `python scripts/validate_skills.py` and `python -m unittest discover -s tests -v` (if scripts/tests/skills were touched)
+    validations:
+      required: true
