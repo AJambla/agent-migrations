@@ -1,8 +1,13 @@
 name: Report a Migration Gotcha
-description: Share a verified edge case or trap for an existing migration skill.
+description: Share a verified edge case, rule gap, or trap for an existing migration skill.
 title: "[Gotcha]: <skill-name> — <short symptom>"
 labels: ["gotcha"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to document a verified migration edge case or missing rule for an existing skill.
+        Every gotcha must cite an exact version range and an official upstream reference URL.
   - type: input
     id: skill
     attributes:
@@ -17,23 +22,52 @@ body:
       placeholder: e.g. pydantic 1.10 -> 2.9
     validations:
       required: true
-  - type: textarea
-    id: symptom
-    attributes:
-      label: Symptom & Cause
-      description: Paste the exact error or silent runtime bug and explain why it happened.
-    validations:
-      required: true
-  - type: textarea
-    id: fix
-    attributes:
-      label: Verified Fix (Before / After)
-    validations:
-      required: true
   - type: input
     id: reference
     attributes:
       label: Official Reference URL
       placeholder: https://...
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the Problem
+      description: Paste the exact error or silent runtime bug and explain why it happens during migration.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: Proposed Solution
+      description: Share the verified fix (Before / After snippet) and whether a `detect.py` rule should be added or updated.
+    validations:
+      required: true
+  - type: textarea
+    id: preferred
+    attributes:
+      label: What is Preferred
+      description: Preferred severity (`error` vs `warning`), rule ID placement, or doc-only vs scanner-rule update.
+      placeholder: e.g. Add as a `warning`-severity rule with a matching fixture and gotcha entry.
+    validations:
+      required: false
+  - type: textarea
+    id: restrictions
+    attributes:
+      label: Any Restrictions
+      description: Constraints or false-positive concerns (e.g. PRs target `develop`, stdlib-only offline/read-only scanners, keep `SKILL.md <= 200` lines, self-contained skills).
+      placeholder: e.g. Avoid flagging valid v2 usage; do not add unverified heuristics without official docs.
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Verifiable conditions required to close this issue.
+      value: |
+        - [ ] Gotcha documented in `references/gotchas.md` with exact version range and official upstream URL
+        - [ ] Scanner rule and fixture updated (if applicable) with no unintended false positives
+        - [ ] Passes `python scripts/validate_skills.py`
+        - [ ] Passes `python -m unittest discover -s tests -v`
     validations:
       required: true

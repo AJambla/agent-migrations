@@ -1,0 +1,51 @@
+name: Docs Improvement
+description: Request updates, fixes, or clarifications to documentation.
+title: "[Docs]: <short summary>"
+labels: ["documentation"]
+body:
+  - type: input
+    id: target
+    attributes:
+      label: Target Page or Section
+      placeholder: e.g. README.md, CONTRIBUTING.md, or docs/agent-prompts.md
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the Problem
+      description: Explain what is missing, outdated, inaccurate, or confusing.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: Proposed Solution
+      description: Outline the exact documentation update or new section to add.
+    validations:
+      required: true
+  - type: textarea
+    id: preferred
+    attributes:
+      label: What is Preferred
+      description: Preferred placement, tone, format, or related references to link.
+    validations:
+      required: false
+  - type: textarea
+    id: restrictions
+    attributes:
+      label: Any Restrictions
+      description: Constraints to respect (e.g. PRs target `develop`, keep `SKILL.md <= 200` lines, cite official upstream URLs for breaking changes/gotchas).
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Verifiable conditions required to close this issue.
+      value: |
+        - [ ] Requested documentation changes are accurate and match current repo behavior
+        - [ ] All internal and external links are valid
+        - [ ] Passes `python scripts/validate_skills.py` (if any `SKILL.md` or reference was edited)
+    validations:
+      required: true

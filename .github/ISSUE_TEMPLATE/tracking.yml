@@ -1,0 +1,57 @@
+name: Release / Tracking Issue
+description: Coordinate a release checklist, roadmap phase, or multi-issue milestone.
+title: "[Tracking]: <release or milestone>"
+labels: ["documentation"]
+body:
+  - type: input
+    id: target_release
+    attributes:
+      label: Target Release / Milestone
+      placeholder: e.g. v0.4.0 — Core Skills Pack (Phase 7)
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the Problem
+      description: Explain the overall goal, scope, and why these items are tracked together.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: Proposed Solution
+      description: List the grouped issue checklist, dependencies, and target order.
+      placeholder: |
+        ### Core Items
+        - [ ] #<num> — <summary>
+
+        ### Follow-ups
+        - [ ] #<num> — <summary>
+    validations:
+      required: true
+  - type: textarea
+    id: preferred
+    attributes:
+      label: What is Preferred
+      description: Preferred execution order, priority tiers, or parallelization notes.
+    validations:
+      required: false
+  - type: textarea
+    id: restrictions
+    attributes:
+      label: Any Restrictions
+      description: Branch, release, or scope guardrails (e.g. all PRs target `develop`; `main` is updated only from `develop` on major releases).
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Verifiable release/completion gate for closing this tracking issue.
+      value: |
+        - [ ] All required checklist items are merged into `develop` (or explicitly deferred)
+        - [ ] `CHANGELOG.md` and `Project-docs/.planning/ROADMAP.md` are synced
+        - [ ] Release checks pass (`python -B scripts/ci_check.py --clean-tree`)
+    validations:
+      required: true
