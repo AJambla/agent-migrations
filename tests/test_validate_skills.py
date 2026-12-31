@@ -240,6 +240,39 @@ class TestValidateSkills(unittest.TestCase):
             errors = validate_skill(skill_dir)
             self.assertTrue(any("UTF-8" in e for e in errors), errors)
 
+    def test_meta_skill_can_link_to_its_own_files_without_migration_scaffolding(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_valid_skill(root / "python")
+            skill = root / "write-guide"
+            (skill / "references").mkdir(parents=True)
+            (skill / "references" / "guide.md").write_text("# Guide", encoding="utf-8")
+            text = "---\nname: write-guide\ndescription: Write a guide\n---\n[Guide](references/guide.md#guide)\n"
+            padding = "\n" * (200 - len(text.splitlines()))
+            (skill / "SKILL.md").write_text(text + padding, encoding="utf-8")
+            self.assertEqual(validate_repo(root), [])
+
+    def test_invalid_meta_skill_is_reported_by_repo_validation(self) -> None:
+        header = b"---\nname: write-guide\ndescription: Write a guide\n---\n"
+        cases = [
+            (b"\xff", "UTF-8"),
+            (b"---\nname: write-guide\n", "invalid frontmatter"),
+            (header.replace(b"write-guide", b"other"), "does not match folder name"),
+            (header.replace(b"Write a guide", b"'  '"), "'description'"),
+            (header + b"\n" * (201 - len(header.splitlines())), "201 lines"),
+            (header + b"[Missing](missing.md)", "broken relative link"),
+            (header + b"[Outside](../outside.md)", "escapes skill directory"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "write-guide"
+            skill.mkdir()
+            for content, expected in cases:
+                with self.subTest(expected=expected):
+                    (skill / "SKILL.md").write_bytes(content)
+                    errors = validate_repo(root)
+                    self.assertTrue(any(expected in error for error in errors), errors)
+
     def test_contribute_migration_meta_skill(self) -> None:
         meta_skill = Path(__file__).resolve().parent.parent / "skills" / "contribute-migration" / "SKILL.md"
         text = meta_skill.read_text(encoding="utf-8")

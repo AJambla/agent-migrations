@@ -1,5 +1,34 @@
 {
-  "$comment": "Registry of pinned open-source repositories for out-of-sample false-positive sweeps (xrepo-style). Entries are intentionally empty until the v0.2/v0.3 benchmark harness lands.",
+  "$comment": "Registry of pinned open-source repositories for manual out-of-sample false-positive sweeps (xrepo-style). Scanners never fetch these URLs during CI; see fixtures/README.md.",
   "schema_version": 1,
-  "repos": []
+  "repos": [
+    {
+      "name": "fastapi/sqlmodel",
+      "url": "https://github.com/fastapi/sqlmodel",
+      "ref": "b3b0b36a71ccb43662110e359bcc7a26c1379cda",
+      "skill": "python/pydantic-v1-to-v2",
+      "notes": "SQL databases in Python built on SQLAlchemy and Pydantic."
+    },
+    {
+      "name": "pydantic/pydantic-settings",
+      "url": "https://github.com/pydantic/pydantic-settings",
+      "ref": "533010f0509559a6d4bc44ea72f721e69e23f77b",
+      "skill": "python/pydantic-v1-to-v2",
+      "notes": "Official Pydantic v2 settings management library."
+    },
+    {
+      "name": "pmndrs/zustand",
+      "url": "https://github.com/pmndrs/zustand",
+      "ref": "6fd8b3920fcfeab8d3b977db40e548ff66e5264b",
+      "skill": "js/react-18-to-19",
+      "notes": "Lightweight React state management library."
+    },
+    {
+      "name": "TanStack/query",
+      "url": "https://github.com/TanStack/query",
+      "ref": "294671ddd0ec85a935279821775d6e055ba1db2c",
+      "skill": "js/react-18-to-19",
+      "notes": "Asynchronous state management and data fetching library with React adapters."
+    }
+  ]
 }
