@@ -81,6 +81,10 @@ python skills/python/pydantic-v1-to-v2/scripts/detect.py /path/to/repo --json
 
 # Verify after migrating (exit 0 = zero error-severity findings remain)
 python skills/python/pydantic-v1-to-v2/scripts/verify.py /path/to/repo
+
+# Recommend matching skills from package.json, Python dependency manifests, and go.mod
+python scripts/detect_stack.py /path/to/repo
+python scripts/detect_stack.py /path/to/repo --format json
 ```
 
 Exit code contract for every skill scanner:
