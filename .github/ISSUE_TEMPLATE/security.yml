@@ -1,0 +1,58 @@
+name: Security / Safety Hardening
+description: Propose a public security hardening task, safety check, or workflow guardrail.
+title: "[Security]: <short summary>"
+labels: ["security"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Private vulnerability?** Do **not** open a public issue. Follow [SECURITY.md](../../SECURITY.md) instead.
+        Use this form for public hardening tasks, static safety checks, and CI guardrails.
+  - type: input
+    id: affected
+    attributes:
+      label: Affected Script / Workflow
+      placeholder: e.g. scripts/validate_skills.py or .github/workflows/validate.yml
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the Problem
+      description: Describe the safety gap, unchecked risk, or missing guardrail.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: Proposed Solution
+      description: Describe the hardening change, AST/static check, or workflow safeguard to add.
+    validations:
+      required: true
+  - type: textarea
+    id: preferred
+    attributes:
+      label: What is Preferred
+      description: Preferred enforcement level (`error` vs `warning`), scope, or rollout approach.
+    validations:
+      required: false
+  - type: textarea
+    id: restrictions
+    attributes:
+      label: Any Restrictions
+      description: Constraints to preserve (e.g. PRs target `develop`, stdlib-only offline/read-only scanners, keep existing skills passing, pin GitHub Actions to 40-char commit SHAs).
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Verifiable conditions required to close this issue.
+      value: |
+        - [ ] Security check or guardrail is enforced and tested
+        - [ ] Existing valid skills and workflows continue to pass
+        - [ ] Negative/edge-case tests verify unsafe patterns are blocked
+        - [ ] Passes `python scripts/validate_skills.py`
+        - [ ] Passes `python -m unittest discover -s tests -v`
+    validations:
+      required: true
