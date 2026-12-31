@@ -1,0 +1,54 @@
+name: Thank Merged PR Contributors
+
+on:
+  pull_request_target:
+    types: [closed]
+    branches:
+      - develop
+      - main
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  thank:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Thank PR author on merge
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const author = pr.user.login;
+            const prNumber = pr.number;
+            const baseBranch = pr.base.ref;
+            const { owner, repo } = context.repo;
+
+            if (pr.user.type === 'Bot') {
+              core.info(`Skipping PR #${prNumber}: @${author} is a bot.`);
+              return;
+            }
+
+            if (baseBranch === 'main' && pr.head.ref === 'develop') {
+              core.info(`Skipping PR #${prNumber}: develop -> main release promotion.`);
+              return;
+            }
+
+            const body = [
+              `Thank you for your contribution, @${author}! 🎉`,
+              ``,
+              `PR #${prNumber} has been merged into \`${baseBranch}\`. We really appreciate you taking the time to help improve \`${repo}\`!`,
+              ``,
+              `Feel free to pick up another issue or open a new PR anytime.`,
+            ].join('\n');
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: prNumber,
+              body,
+            });
+
+            core.info(`Posted merge thank-you comment on PR #${prNumber} for @${author}.`);
