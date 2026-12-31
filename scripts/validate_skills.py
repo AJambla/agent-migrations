@@ -41,24 +41,75 @@ MAX_SKILL_LINES = 200
 MAX_NAME_LEN = 64
 MAX_DESC_LEN = 1024
 MAX_COMPAT_LEN = 500
-FORBIDDEN_IMPORTS = {"subprocess", "urllib", "http", "socket", "requests", "httpx", "shutil"}
+FORBIDDEN_IMPORTS = {
+    "ctypes",
+    "ftplib",
+    "http",
+    "httpx",
+    "importlib",
+    "os",
+    "requests",
+    "shutil",
+    "smtplib",
+    "socket",
+    "subprocess",
+    "urllib",
+    "webbrowser",
+}
+# verify.py loads the detect.py beside it with importlib.util.
+ALLOWED_IMPORTS = {"importlib.util"}
 FORBIDDEN_CALLS = {"eval", "exec", "__import__"}
+# importlib.util brings importlib.import_module() along; the rest write to disk.
+# str.replace() shares its name with Path.replace(), so that one is not listed.
+FORBIDDEN_METHODS = {
+    "chmod",
+    "hardlink_to",
+    "import_module",
+    "mkdir",
+    "rename",
+    "rmdir",
+    "symlink_to",
+    "touch",
+    "unlink",
+    "write_bytes",
+    "write_text",
+}
+OPEN_MODE_RE = re.compile(r"[rwaxbt+]+")
+
+
+def _is_forbidden_import(module: str) -> bool:
+    return module.split(".", 1)[0] in FORBIDDEN_IMPORTS and module not in ALLOWED_IMPORTS
+
+
+def _write_mode(call: ast.Call) -> str | None:
+    """Return the mode of an open(...) or path.open(...) call when it can write."""
+    if isinstance(call.func, ast.Name) and call.func.id == "open":
+        candidates = call.args[1:2]
+    elif isinstance(call.func, ast.Attribute) and call.func.attr == "open":
+        # The mode comes first in path.open(mode) and second in io.open(file, mode).
+        candidates = call.args[:2]
+    else:
+        return None
+    candidates = candidates + [keyword.value for keyword in call.keywords if keyword.arg == "mode"]
+    for node in candidates:
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if OPEN_MODE_RE.fullmatch(node.value) and set(node.value) & set("wax+"):
+                return node.value
+    return None
 
 
 def _check_script_safety(tree: ast.AST, skill_dir: Path, filename: str) -> list[str]:
-    """Reject forbidden network/subprocess/destructive imports and dynamic eval calls."""
+    """Reject forbidden imports, dynamic eval calls, and calls that write to disk."""
     errors: list[str] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                top_level = alias.name.split(".", 1)[0]
-                if top_level in FORBIDDEN_IMPORTS:
+                if _is_forbidden_import(alias.name):
                     errors.append(
                         f"{skill_dir}: forbidden import '{alias.name}' in {filename}:{node.lineno}"
                     )
         elif isinstance(node, ast.ImportFrom) and node.module:
-            top_level = node.module.split(".", 1)[0]
-            if top_level in FORBIDDEN_IMPORTS:
+            if _is_forbidden_import(node.module):
                 errors.append(
                     f"{skill_dir}: forbidden import from '{node.module}' in {filename}:{node.lineno}"
                 )
@@ -66,6 +117,14 @@ def _check_script_safety(tree: ast.AST, skill_dir: Path, filename: str) -> list[
             if isinstance(node.func, ast.Name) and node.func.id in FORBIDDEN_CALLS:
                 errors.append(
                     f"{skill_dir}: forbidden call '{node.func.id}()' in {filename}:{node.lineno}"
+                )
+            elif isinstance(node.func, ast.Attribute) and node.func.attr in FORBIDDEN_METHODS:
+                errors.append(
+                    f"{skill_dir}: forbidden call '.{node.func.attr}()' in {filename}:{node.lineno}"
+                )
+            elif mode := _write_mode(node):
+                errors.append(
+                    f"{skill_dir}: forbidden open() with write mode '{mode}' in {filename}:{node.lineno}"
                 )
     return errors
 
