@@ -146,6 +146,60 @@ class TestSkillFixtures(unittest.TestCase):
                 [(2, "warning"), (3, "error")],
             )
 
+    def test_nullable_model_fields_without_defaults_are_advisory(self) -> None:
+        scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "model.py").write_text(
+                "from typing import Optional\n"
+                "import pydantic\n"
+                "class User(pydantic.BaseModel):\n"
+                "    nickname: Optional[str]\n"
+                "    age: int | None\n"
+                "    note: None | str\n"
+                "    groups: list[str | None]\n"
+                "    _private: Optional[int]\n"
+                "    name: str\n"
+                "    size: int | None = None\n"
+                "    rank: Optional[int] = pydantic.Field(default=1)\n"
+                "    def update(self, count: int | None):\n"
+                "        value: Optional[str]\n"
+                "class Plain:\n"
+                "    name: Optional[str]\n",
+                encoding="utf-8",
+            )
+            for script, status in (("detect.py", 1), ("verify.py", 0)):
+                with self.subTest(script=script):
+                    result = _run(scripts / script, tmp, "--json")
+                    self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+                    findings = json.loads(result.stdout)["findings"]
+                    self.assertEqual(
+                        [(f["rule_id"], f["severity"], f["line"]) for f in findings],
+                        [("PYD-017", "warning", line) for line in (4, 5, 6)],
+                    )
+
+    def test_nullable_fields_respect_imported_model_names(self) -> None:
+        scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "model.py").write_text(
+                "from pydantic import BaseModel as Model\n"
+                "from elsewhere import BaseModel\n"
+                "import typing\n"
+                "class User(Model):\n"
+                "    name: typing.Optional[\n"
+                "        str\n"
+                "    ]\n"
+                "    tags: list[typing.Optional[str]]\n"
+                "class Other(BaseModel):\n"
+                "    name: str | None\n",
+                encoding="utf-8",
+            )
+            report = _run(scripts / "detect.py", tmp, "--json")
+            self.assertEqual(report.returncode, 1, report.stdout + report.stderr)
+            self.assertEqual(
+                [(f["rule_id"], f["line"]) for f in json.loads(report.stdout)["findings"]],
+                [("PYD-017", 5)],
+            )
+
     def test_pydantic_extra_v1_methods(self) -> None:
         scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
         before = ROOT / "fixtures/pydantic-v1-to-v2/before"
@@ -158,6 +212,7 @@ class TestSkillFixtures(unittest.TestCase):
             ("PYD-014", "warning"),
             ("PYD-015", "warning"),
             ("PYD-016", "warning"),
+            ("PYD-017", "warning"),
         ):
             self.assertEqual(by_rule.get(rule_id), severity)
 
