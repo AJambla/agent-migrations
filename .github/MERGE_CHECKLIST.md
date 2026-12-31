@@ -30,3 +30,5 @@ Co-authored-by: Contributor Name <email@example.com>
 - [ ] Delete the merged feature branch
 - [ ] Thank the contributor
 - [ ] Verify `develop` CI remains green
+
+For cutting a `develop` → `main` release, follow [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).

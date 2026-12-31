@@ -132,7 +132,7 @@ Every breaking change and gotcha **must** cite an exact version range and an off
 
 - **Automated CI checks:** `.github/workflows/validate.yml` runs `python -B scripts/ci_check.py --clean-tree` across Ubuntu (Python 3.10, 3.12) and Windows (Python 3.12), covering `scripts/validate_skills.py --include-template`, `scripts/check_repo.py`, `scripts/build_catalog.py` JSON validation, the `unittest` suite, and clean-tree verification. `.github/workflows/validate-macos.yml` runs the same gate on macOS (Python 3.12) on a weekly schedule.
 - **Fixture verification:** Every shipped skill includes `fixtures/<skill>/before/` and `fixtures/<skill>/expected/` proving `detect.py before/` exits `1` (valid `--json` matching [docs/scanner-schema.md](docs/scanner-schema.md)), every `error`-severity rule is exercised by `before/`, `verify.py before/` exits `1`, and `verify.py expected/` exits `0`.
-- **Latest release:** `v0.3.1` — see [CHANGELOG.md](CHANGELOG.md) for release notes and [`skills/contribute-migration/SKILL.md`](skills/contribute-migration/SKILL.md) for agent-assisted contributions.
+- **Latest release:** `v0.3.1` — see [CHANGELOG.md](CHANGELOG.md) for release notes, [docs/agent-prompts.md](docs/agent-prompts.md) for copy-paste agent prompts, and [`skills/contribute-migration/SKILL.md`](skills/contribute-migration/SKILL.md) for agent-assisted contributions.
 - **Planned next (`v0.4.0+`):** `js/tailwind-v3-to-v4`, `python/langchain-to-langgraph`, `scripts/detect_stack.py`, benchmark harness, GitHub Pages catalog browser, AST-aware rule packs (`ast-grep` / `GritQL` / `libcst`), and multi-hop upgrade graphs. See [ROADMAP.md](Project-docs/.planning/ROADMAP.md).
 
 ---
