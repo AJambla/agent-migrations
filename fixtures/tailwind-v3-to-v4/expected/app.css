@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #026aa2;
+}
+
+.badge {
+  @apply shrink-0 text-ellipsis;
+}
