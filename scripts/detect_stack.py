@@ -242,7 +242,10 @@ def skill_packages(skill: dict) -> set[str]:
         return set()
     package = match.group("package")
     if skill.get("ecosystem") == "python":
-        package = dependency_parts(package, "python")[0]
+        parts = dependency_parts(package, "python")
+        if parts is None:
+            return set()
+        package = parts[0]
     packages = {package}
     if skill.get("ecosystem") == "js" and package == "react":
         packages.add("react-dom")

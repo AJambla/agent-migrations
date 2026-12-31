@@ -142,6 +142,12 @@ class DetectStackTests(unittest.TestCase):
             ["requests[foo]", "requests; python_version < '3.11'", "pydantic>=1.10,<2", "pydantic~=1.9", "pydantic 1.10.1"],
         )
 
+    def test_skill_packages_ignores_unparseable_python_package_name(self) -> None:
+        self.assertEqual(
+            detect_stack.skill_packages({"name": "_weird-1-to-2", "ecosystem": "python"}),
+            set(),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
