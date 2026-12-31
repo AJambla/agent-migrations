@@ -44,6 +44,7 @@ Every skill follows a strict **4-phase contract** on a new Git branch (`git chec
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | [`pydantic-v1-to-v2`](skills/python/pydantic-v1-to-v2/SKILL.md) | `python` | `1.x` → `2.x` | `bump-pydantic` | `medium` | Verified |
 | [`react-18-to-19`](skills/js/react-18-to-19/SKILL.md) | `js` | `18.x` → `19.x` | `react/19/migration-recipe` | `medium` | Verified |
+| [`tailwind-v3-to-v4`](skills/js/tailwind-v3-to-v4/SKILL.md) | `js` | `3.x` → `4.x` | `@tailwindcss/upgrade` | `medium` | Verified |
 
 ---
 
@@ -66,6 +67,7 @@ npx skills add AJambla/agent-migrations --list
 # Install a specific migration skill
 npx skills add AJambla/agent-migrations --skill pydantic-v1-to-v2
 npx skills add AJambla/agent-migrations --skill react-18-to-19
+npx skills add AJambla/agent-migrations --skill tailwind-v3-to-v4
 ```
 
 ### 3. Run the Scripts Directly
@@ -134,7 +136,7 @@ Every breaking change and gotcha **must** cite an exact version range and an off
 - **[Migration benchmarks](benchmarks/README.md):** Compare baseline and skill-assisted outputs with the same verifier, test outcomes and token/turn accounting. Run the local controls with `python -B benchmarks/score.py benchmarks/example.json`.
 - **Fixture verification:** Every shipped skill includes `fixtures/<skill>/before/` and `fixtures/<skill>/expected/` proving `detect.py before/` exits `1` (valid `--json` matching [docs/scanner-schema.md](docs/scanner-schema.md)), every `error`-severity rule is exercised by `before/`, `verify.py before/` exits `1`, and `verify.py expected/` exits `0`.
 - **Latest release:** `v0.3.2` (including `scripts/detect_stack.py`) — see [CHANGELOG.md](CHANGELOG.md) for release notes, [docs/agent-prompts.md](docs/agent-prompts.md) for copy-paste agent prompts, and [`skills/contribute-migration/SKILL.md`](skills/contribute-migration/SKILL.md) for agent-assisted contributions.
-- **Planned next (`v0.4.0+`):** `js/tailwind-v3-to-v4`, `python/langchain-to-langgraph`, GitHub Pages catalog browser, AST-aware rule packs (`ast-grep` / `GritQL` / `libcst`), and multi-hop upgrade graphs. See [ROADMAP.md](Project-docs/.planning/ROADMAP.md).
+- **Planned next (`v0.4.0+`):** `python/langchain-to-langgraph`, GitHub Pages catalog browser, AST-aware rule packs (`ast-grep` / `GritQL` / `libcst`), and multi-hop upgrade graphs. See [ROADMAP.md](Project-docs/.planning/ROADMAP.md).
 
 ---
 

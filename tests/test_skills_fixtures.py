@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILLS = [
     ("pydantic-v1-to-v2", ROOT / "skills/python/pydantic-v1-to-v2", ROOT / "fixtures/pydantic-v1-to-v2"),
     ("react-18-to-19", ROOT / "skills/js/react-18-to-19", ROOT / "fixtures/react-18-to-19"),
+    ("tailwind-v3-to-v4", ROOT / "skills/js/tailwind-v3-to-v4", ROOT / "fixtures/tailwind-v3-to-v4"),
 ]
 
 
@@ -25,6 +26,80 @@ def _run(script: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 class TestSkillFixtures(unittest.TestCase):
+    def test_tailwind_migration(self) -> None:
+        scripts = ROOT / "skills/js/tailwind-v3-to-v4/scripts"
+        fixtures = ROOT / "fixtures/tailwind-v3-to-v4"
+        result = _run(scripts / "detect.py", str(fixtures / "before"), "--json")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        findings = json.loads(result.stdout)["findings"]
+        self.assertCountEqual(
+            [(f["file"], f["line"], f["rule_id"], f["severity"]) for f in findings],
+            [
+                *(("app.css", n, "TW4-001", "error") for n in (1, 2, 3)),
+                ("tailwind.config.js", 3, "TW4-002", "warning"),
+                ("app.css", 6, "TW4-003", "error"),
+                ("app.css", 6, "TW4-004", "error"),
+                ("Button.tsx", 2, "TW4-005", "error"),
+                *(("Button.tsx", 2, rule, "warning") for rule in ("TW4-006", "TW4-007", "TW4-008")),
+            ],
+        )
+        clean = _run(scripts / "detect.py", str(fixtures / "expected"))
+        self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
+
+    def test_tailwind_valid_v4_utilities_are_advisory(self) -> None:
+        scripts = ROOT / "skills/js/tailwind-v3-to-v4/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "view.jsx").write_text(
+                '<div className={\n  "shadow-sm md:hover:ring focus:outline-none"\n} />', encoding="utf-8"
+            )
+            for cmd, code in (("detect.py", 1), ("verify.py", 0)):
+                result = _run(scripts / cmd, tmp, "--json")
+                self.assertEqual(result.returncode, code, result.stderr)
+                hits = json.loads(result.stdout)["findings"]
+                self.assertEqual([h["line"] for h in hits], [2, 2, 2])
+                self.assertEqual(_run(scripts / cmd, tmp, "--severity", "error").returncode, 0)
+
+    def test_tailwind_config_bridge_and_exclusions(self) -> None:
+        scripts = ROOT / "skills/js/tailwind-v3-to-v4/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "app.css").write_text('@import "tailwindcss";\\n@config "./tailwind.config.js";', encoding="utf-8")
+            (root / "tailwind.config.js").write_text("module.exports = {plugins: []}", encoding="utf-8")
+            (root / "legacy.css").write_text("@tailwind base;", encoding="utf-8")
+            result = _run(scripts / "verify.py", tmp, "--json", "--exclude", "legacy.css")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            findings = json.loads(result.stdout)["findings"]
+            self.assertEqual([(f["file"], f["rule_id"]) for f in findings], [("tailwind.config.js", "TW4-002")])
+
+    def test_tailwind_utility_context_and_locations(self) -> None:
+        detect = ROOT / "skills/js/tailwind-v3-to-v4/scripts/detect.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            (target / "app.css").write_text(
+                '/*\n@tailwind base;\n*/\n.x { content: "@tailwind components;"; flex-grow: 1; }\n'
+                '.button { @apply\n  hover:!flex-grow-0; }', encoding="utf-8"
+            )
+            (target / "view.ts").write_text(
+                '// className = "ring"\nconst note = "overflow-ellipsis";\n'
+                'const view = { className: "bg-opacity-25x ring-2 shadow-smoke my-outline-none" };\n'
+                'node.className = "sm:flex-grow";\n'
+                'node.className = `${isFull ? " flex-grow " : ""}`;\n'
+                'node.className = `flex-grow-0`;', encoding="utf-8"
+            )
+            (target / "config.js").write_text(
+                'const theme = { extend: {} }; const url = "https://example.org";\n'
+                'const props = { class: "ring-opacity-50" };', encoding="utf-8"
+            )
+            result = _run(detect, tmp, "--json")
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(
+                [(f["file"], f["line"], f["rule_id"]) for f in json.loads(result.stdout)["findings"]],
+                [
+                    ("app.css", 6, "TW4-003"), ("config.js", 2, "TW4-005"),
+                    ("view.ts", 4, "TW4-003"), ("view.ts", 6, "TW4-003"),
+                ],
+            )
+
     def test_settings_imports(self) -> None:
         scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
         before = ROOT / "fixtures/pydantic-v1-to-v2/before"
