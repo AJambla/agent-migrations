@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Match Tailwind and Next.js skills to `tailwindcss` and `next` by @Shiva-Chunbuk (issue #123)
 - Validate top-level meta-skills and their local links without requiring migration scripts by @Alper-YLMZ (issue #103)
 - Close `HTTPError` responses in `scripts/check_external_links.py` and verify closure in tests by @Song-d-s (issue #102)
+- Refresh stale release and sweep notes in README.md and KNOWN_LIMITATIONS.md by @sapeya-dev (issue #130)
 
 ## [0.3.1] - 2026-12-29
 
