@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Validate catalog generation and JSON output in the CI gate by @Sinan2114 (issue #108)
 
 ### Fixed
+- Bound CI, branch sync, and linked-issue jobs to 10 minutes and serialize branch sync runs by @chandanKumar-k (issue #132)
 - Expand external link checks to top-level Markdown files by @SuNeK9 (issue #128)
 - Reject catalogs missing required top-level or skill keys in CI by @VENKATESH7569 (issue #126)
 - Match Tailwind and Next.js skills to `tailwindcss` and `next` by @Shiva-Chunbuk (issue #123)
