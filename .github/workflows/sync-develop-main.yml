@@ -6,12 +6,17 @@ on:
       - main
   workflow_dispatch: {}
 
+concurrency:
+  group: sync-develop-main
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
