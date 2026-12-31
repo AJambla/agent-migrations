@@ -1,0 +1,67 @@
+name: Feature / Enhancement
+description: Propose a new feature, CLI flag, improvement, or tooling enhancement.
+title: "[Feature]: <short summary>"
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI / Scripts
+        - Validator / CI
+        - Existing Skill
+        - Catalog / Website
+        - Workflow / Automation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the Problem
+      description: Explain the gap, friction, or limitation this feature addresses and why it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: Proposed Solution
+      description: Describe the proposed behavior, API/CLI surface, and files likely touched.
+    validations:
+      required: true
+  - type: textarea
+    id: example_usage
+    attributes:
+      label: Example Usage (optional)
+      description: Show an example command or expected output if applicable.
+      render: bash
+    validations:
+      required: false
+  - type: textarea
+    id: preferred
+    attributes:
+      label: What is Preferred
+      description: Preferred implementation approach, alternatives considered, or phase/priority preference.
+    validations:
+      required: false
+  - type: textarea
+    id: restrictions
+    attributes:
+      label: Any Restrictions
+      description: Constraints or non-goals (e.g. PRs target `develop`, stdlib-only offline/read-only scanners, keep skills self-contained, pin GitHub Actions to 40-char commit SHAs).
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Verifiable conditions required to close this issue.
+      value: |
+        - [ ] Implementation matches the agreed behavior and CLI/schema contract
+        - [ ] Unit tests added or updated for new behavior and edge cases
+        - [ ] Docs updated if user-facing behavior changed
+        - [ ] Passes `python scripts/validate_skills.py`
+        - [ ] Passes `python -m unittest discover -s tests -v`
+    validations:
+      required: true

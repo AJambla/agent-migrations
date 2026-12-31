@@ -1,0 +1,76 @@
+name: Bug Report
+description: Report a bug in a scanner script, validator, CLI tool, fixture, or workflow.
+title: "[Bug]: <short summary>"
+labels: ["bug"]
+body:
+  - type: input
+    id: component
+    attributes:
+      label: Affected Component / Skill
+      placeholder: e.g. scripts/detect_stack.py or skills/js/react-18-to-19/scripts/detect.py
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the Problem
+      description: Describe what actually happened and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Commands or steps needed to reproduce the bug.
+      render: bash
+      placeholder: python scripts/detect_stack.py fixtures/
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error or Output
+      description: Paste the relevant traceback, output, or unexpected result.
+      render: text
+    validations:
+      required: false
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: e.g. Windows 11 / Python 3.12 / develop @ <commit>
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_solution
+    attributes:
+      label: Proposed Solution
+      description: Explain how this bug should be fixed (root cause fix, guard, edge case handling, regression test).
+    validations:
+      required: true
+  - type: textarea
+    id: preferred
+    attributes:
+      label: What is Preferred
+      description: Preferred fix approach or minimal behavioral change if multiple options exist.
+    validations:
+      required: false
+  - type: textarea
+    id: restrictions
+    attributes:
+      label: Any Restrictions
+      description: Constraints to respect (e.g. PRs target `develop`, stdlib-only offline/read-only scanners, do not weaken existing checks or delete tests).
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Verifiable conditions required to close this issue.
+      value: |
+        - [ ] Bug is reproducible before the fix and resolved after
+        - [ ] Regression unit test added covering the failing case
+        - [ ] Passes `python scripts/validate_skills.py`
+        - [ ] Passes `python -m unittest discover -s tests -v`
+    validations:
+      required: true
