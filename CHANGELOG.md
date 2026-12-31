@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Validate catalog generation and JSON output in the CI gate by @Sinan2114 (issue #108)
 
 ### Fixed
+- Match Tailwind and Next.js skills to `tailwindcss` and `next` by @Shiva-Chunbuk (issue #123)
 - Validate top-level meta-skills and their local links without requiring migration scripts by @Alper-YLMZ (issue #103)
 - Close `HTTPError` responses in `scripts/check_external_links.py` and verify closure in tests by @Song-d-s (issue #102)
 
