@@ -25,6 +25,7 @@ else:
 DEPENDENCY_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9_.-]*)(?:\[[^]]*\])?(.*)$")
 VERSION_RE = re.compile(r"^(==|~=|=|\^|~|>=|>|<|<=)?\s*v?(\d+(?:\.\d+)*)(?:\.(?:x|X|\*))?$")
 SKILL_RE = re.compile(r"^(?P<package>.+?)-v?\d+(?:-\d+)*-to-v?\d+(?:-\d+)*$")
+JS_PACKAGE_ALIASES = {"react": "react-dom", "tailwind": "tailwindcss", "nextjs": "next"}
 LIMITATION = (
     "Only direct dependencies with simple versions or bounded single-major ranges are matched; URL, workspace, transitive, and OR ranges are not resolved. "
     "On Python 3.10, pyproject.toml support is limited to literal PEP 621 arrays and simple Poetry string declarations."
@@ -247,8 +248,8 @@ def skill_packages(skill: dict) -> set[str]:
             return set()
         package = parts[0]
     packages = {package}
-    if skill.get("ecosystem") == "js" and package == "react":
-        packages.add("react-dom")
+    if skill.get("ecosystem") == "js" and package in JS_PACKAGE_ALIASES:
+        packages.add(JS_PACKAGE_ALIASES[package])
     return packages
 
 

@@ -13,6 +13,7 @@ class AppSettings(BaseSettings):
 class User(BaseModel):
     name: str
     email: str
+    nickname: str | None
 
     class Config:
         orm_mode = True

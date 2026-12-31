@@ -7,12 +7,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Warn about nullable Pydantic fields with no default by @ihprokinguni2042-crypto (issue #134)
 - Add read-only skill recommendations from common dependency manifests by @SatyaA27 (issue #104)
 - Add advisory warnings for shipped skills with verification dates older than 180 days by @SatyaA27 (issue #105)
 - Validate catalog generation and JSON output in the CI gate by @Sinan2114 (issue #108)
 
 ### Fixed
 - Reject catalogs missing required top-level or skill keys in CI by @VENKATESH7569 (issue #126)
+- Match Tailwind and Next.js skills to `tailwindcss` and `next` by @Shiva-Chunbuk (issue #123)
 - Validate top-level meta-skills and their local links without requiring migration scripts by @Alper-YLMZ (issue #103)
 - Close `HTTPError` responses in `scripts/check_external_links.py` and verify closure in tests by @Song-d-s (issue #102)
 

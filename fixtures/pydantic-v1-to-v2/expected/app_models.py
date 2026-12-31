@@ -11,6 +11,7 @@ class User(BaseModel):
 
     name: str
     email: str
+    nickname: str | None = None
 
     @field_validator("email")
     @classmethod
