@@ -148,6 +148,13 @@ RULES: list[tuple[str, str, re.Pattern[str], str, str]] = [
         "Model .copy() is deprecated in Pydantic v2 (verify this is not a dict/list/stdlib .copy()).",
         "Replace Pydantic model .copy() with .model_copy(...).",
     ),
+    (
+        "PYD-017",
+        "warning",
+        re.compile(r"\b\w+\s*:"),
+        "A nullable field without a default is required in Pydantic v2.",
+        "Add = None if callers should be able to omit this field.",
+    ),
 ]
 
 
@@ -224,14 +231,50 @@ class _JsonCalls(ast.NodeVisitor):
         self.generic_visit(node)
 
 
-def _source_context(text: str) -> tuple[set[int] | None, set[int]]:
-    """Keep the regex fallback for files with incomplete syntax."""
-    if "BaseSettings" not in text and ".json" not in text:
-        return set(), set()
+def _nullable(annotation: ast.expr) -> bool:
+    if isinstance(annotation, ast.Subscript):
+        return ast.unparse(annotation.value) in {"Optional", "typing.Optional"}
+    if isinstance(annotation, ast.BinOp) and isinstance(annotation.op, ast.BitOr):
+        return any(
+            (isinstance(part, ast.Constant) and part.value is None) or _nullable(part)
+            for part in (annotation.left, annotation.right)
+        )
+    return False
+
+
+def _nullable_field_lines(tree: ast.Module) -> set[int]:
+    bases = {"BaseModel", "BaseSettings", "pydantic.BaseModel", "pydantic.BaseSettings",
+             "pydantic_settings.BaseSettings"}
+    for statement in tree.body:
+        if isinstance(statement, ast.ImportFrom):
+            for alias in statement.names:
+                name = alias.asname or alias.name
+                if not statement.level and f"{statement.module}.{alias.name}" in bases:
+                    bases.add(name)
+                else:
+                    bases.discard(name)
+        elif isinstance(statement, ast.Import):
+            for alias in statement.names:
+                if alias.name == "pydantic" and alias.asname:
+                    bases.update({f"{alias.asname}.BaseModel", f"{alias.asname}.BaseSettings"})
+    return {
+        field.lineno
+        for model in ast.walk(tree)
+        if isinstance(model, ast.ClassDef) and any(ast.unparse(base) in bases for base in model.bases)
+        for field in model.body
+        if isinstance(field, ast.AnnAssign) and isinstance(field.target, ast.Name)
+        and not field.target.id.startswith("_") and field.value is None and _nullable(field.annotation)
+    }
+
+
+def _source_context(text: str) -> tuple[set[int] | None, set[int], set[int]]:
+    """Keep the regex fallback for incomplete syntax, but require a model for PYD-017."""
+    if "BaseSettings" not in text and ".json" not in text and "BaseModel" not in text:
+        return set(), set(), set()
     try:
         tree = ast.parse(text)
     except (SyntaxError, RecursionError):
-        return None, set()
+        return None, set(), set()
     settings = {
         node.lineno
         for node in ast.walk(tree)
@@ -242,10 +285,11 @@ def _source_context(text: str) -> tuple[set[int] | None, set[int]]:
     }
     calls = _JsonCalls()
     try:
+        nullable_lines = _nullable_field_lines(tree)
         calls.visit(tree)
     except RecursionError:
-        return settings, set()
-    return settings, calls.http_lines - calls.other_lines
+        return settings, set(), set()
+    return settings, calls.http_lines - calls.other_lines, nullable_lines
 
 
 def code_lines(text: str, raw_lines: list[str]) -> list[str]:
@@ -313,12 +357,14 @@ def scan_target(target: Path, excludes: list[str] | None = None) -> tuple[int, l
             continue
         files_scanned += 1
         rel = rel_path.as_posix()
-        settings_lines, http_lines = _source_context(text)
+        settings_lines, http_lines, nullable_lines = _source_context(text)
         raw_lines = text.split("\n")
         scanned_lines = code_lines(text, raw_lines)
         for line_no, (line, code) in enumerate(zip(raw_lines, scanned_lines), start=1):
             for rule_id, severity, pattern, message, replacement in RULES:
-                if rule_id == "PYD-007" and settings_lines is not None:
+                if rule_id == "PYD-017":
+                    matched = line_no in nullable_lines and bool(pattern.search(code))
+                elif rule_id == "PYD-007" and settings_lines is not None:
                     matched = line_no in settings_lines
                 else:
                     matched = bool(pattern.search(code))

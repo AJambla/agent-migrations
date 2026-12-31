@@ -36,3 +36,10 @@
 - **Cause:** `model_dump()` returns Python objects by default.
 - **Verified Fix:** Use `model.model_dump(mode="json")` or `model.model_dump_json()`.
 - **Reference:** https://docs.pydantic.dev/latest/migration/#changes-to-pydanticbasemodel
+
+## 4. A nullable field can still be required (`PYD-017`)
+- **Versions:** `pydantic 1.x -> 2.x`
+- **Symptom:** An input that omits `nickname` now raises a missing-field validation error, even though `nickname=None` works.
+- **Cause:** In v2, `Optional[str]` and `str | None` permit a null value. Without a default, the caller must still supply the field.
+- **Verified Fix:** To keep accepting omitted values, write `nickname: Optional[str] = None` or `nickname: str | None = None`. Leave the annotation alone when callers must explicitly provide a value or `None`. The scanner reports a warning so either choice can be reviewed.
+- **Reference:** https://docs.pydantic.dev/latest/migration/#required-optional-and-nullable-fields
