@@ -17,7 +17,16 @@ from urllib.request import Request, urlopen
 URL_RE = re.compile(r"https?://[^\s<>\"')\]]+")
 TRAILING = ".,;:!?`"
 SKIP_HOSTS = {"localhost", "127.0.0.1", "example.com", "example.org", "example.net"}
-SEARCH_PATHS = ("README.md", "docs", "skills", "Project-docs")
+SEARCH_PATHS = (
+    "README.md",
+    "CONTRIBUTING.md",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "KNOWN_LIMITATIONS.md",
+    "docs",
+    "skills",
+    "Project-docs",
+)
 
 
 def extract_urls(text: str) -> list[str]:
