@@ -1,0 +1,19 @@
+{
+  "agent": "fixture-smoke-only",
+  "model": "none",
+  "revision": "local-checkout",
+  "pairs": [
+    {
+      "fixture": "pydantic-v1-to-v2",
+      "trial": 1,
+      "baseline": {"output": "../fixtures/pydantic-v1-to-v2/before", "tests": "not_run", "tokens": null, "turns": null},
+      "assisted": {"output": "../fixtures/pydantic-v1-to-v2/expected", "tests": "not_run", "tokens": null, "turns": null}
+    },
+    {
+      "fixture": "react-18-to-19",
+      "trial": 1,
+      "baseline": {"output": "../fixtures/react-18-to-19/before", "tests": "not_run", "tokens": null, "turns": null},
+      "assisted": {"output": "../fixtures/react-18-to-19/expected", "tests": "not_run", "tokens": null, "turns": null}
+    }
+  ]
+}
