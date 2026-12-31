@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
         ("Validate skill packages", lambda: _run([sys.executable, "scripts/validate_skills.py", "--include-template"])),
         ("Check workflow pins & README skill sync", lambda: _run([sys.executable, "scripts/check_repo.py"])),
         ("Validate catalog JSON", _check_catalog),
-        ("Run unit & fixture tests", lambda: _run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"])),
+        ("Run unit & fixture tests", lambda: _run([sys.executable, "-W", "error::ResourceWarning", "-m", "unittest", "discover", "-s", "tests", "-v"])),
     ]
 
     for label, check in steps:
