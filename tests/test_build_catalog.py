@@ -29,6 +29,7 @@ class TestBuildCatalog(unittest.TestCase):
         by_id = {skill["id"]: skill for skill in skills}
         for key, old, new, count in (
             ("js/react-18-to-19", "18.x", "19.x", 11),
+            ("js/tailwind-v3-to-v4", "3.x", "4.x", 8),
             ("python/pydantic-v1-to-v2", "1.x", "2.x", 17),
         ):
             with self.subTest(skill=key):
