@@ -31,7 +31,20 @@ def _check_catalog() -> int:
     if proc.returncode:
         return proc.returncode
     try:
-        json.loads(proc.stdout)
+        catalog = json.loads(proc.stdout)
+        if not isinstance(catalog, dict):
+            raise ValueError("expected an object")
+        for key in ("schema_version", "generated_at", "skills"):
+            if key not in catalog:
+                raise ValueError(f"missing {key}")
+        if not isinstance(catalog["skills"], list):
+            raise ValueError("skills must be an array")
+        for index, skill in enumerate(catalog["skills"]):
+            if not isinstance(skill, dict):
+                raise ValueError(f"skills[{index}] must be an object")
+            for key in ("id", "rule_count", "path"):
+                if key not in skill:
+                    raise ValueError(f"missing skills[{index}].{key}")
     except ValueError as exc:
         print(f"Invalid catalog JSON: {exc}", file=sys.stderr)
         return 1

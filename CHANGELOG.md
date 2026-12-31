@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Validate catalog generation and JSON output in the CI gate by @Sinan2114 (issue #108)
 
 ### Fixed
+- Reject catalogs missing required top-level or skill keys in CI by @VENKATESH7569 (issue #126)
 - Validate top-level meta-skills and their local links without requiring migration scripts by @Alper-YLMZ (issue #103)
 - Close `HTTPError` responses in `scripts/check_external_links.py` and verify closure in tests by @Song-d-s (issue #102)
 
