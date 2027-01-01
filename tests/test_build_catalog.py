@@ -31,6 +31,7 @@ class TestBuildCatalog(unittest.TestCase):
             ("js/react-18-to-19", "18.x", "19.x", 11),
             ("js/tailwind-v3-to-v4", "3.x", "4.x", 8),
             ("python/pydantic-v1-to-v2", "1.x", "2.x", 17),
+            ("python/fastapi-pydantic-v1-to-v2", "1.x", "2.x", 4),
         ):
             with self.subTest(skill=key):
                 entry = by_id[key]

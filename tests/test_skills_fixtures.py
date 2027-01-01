@@ -10,6 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 
 SKILLS = [
+    ("fastapi-pydantic-v1-to-v2", ROOT / "skills/python/fastapi-pydantic-v1-to-v2", ROOT / "fixtures/fastapi-pydantic-v1-to-v2"),
     ("pydantic-v1-to-v2", ROOT / "skills/python/pydantic-v1-to-v2", ROOT / "fixtures/pydantic-v1-to-v2"),
     ("react-18-to-19", ROOT / "skills/js/react-18-to-19", ROOT / "fixtures/react-18-to-19"),
     ("tailwind-v3-to-v4", ROOT / "skills/js/tailwind-v3-to-v4", ROOT / "fixtures/tailwind-v3-to-v4"),
@@ -26,6 +27,79 @@ def _run(script: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 class TestSkillFixtures(unittest.TestCase):
+    def test_fastapi_pydantic_migration(self) -> None:
+        skill = ROOT / "skills/python/fastapi-pydantic-v1-to-v2/scripts"
+        fixtures = ROOT / "fixtures/fastapi-pydantic-v1-to-v2"
+        result = _run(skill / "detect.py", str(fixtures / "before"), "--json")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(
+            [(f["file"], f["line"], f["rule_id"], f["severity"]) for f in json.loads(result.stdout)["findings"]],
+            [
+                ("app.py", 9, "FAPI-001", "error"),
+                ("app.py", 12, "FAPI-004", "error"),
+                ("app.py", 19, "FAPI-001", "error"),
+                ("app.py", 24, "FAPI-002", "error"),
+                ("app.py", 38, "FAPI-003", "warning"),
+            ],
+        )
+        clean = _run(skill / "detect.py", str(fixtures / "expected"), "--json")
+        self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
+        self.assertEqual(json.loads(clean.stdout)["findings"], [])
+
+    def test_fastapi_aliases_and_route_scope(self) -> None:
+        skill = ROOT / "skills/python/fastapi-pydantic-v1-to-v2/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            sample = Path(tmp) / "app.py"
+            sample.write_text(
+                "from fastapi import APIRouter as Router\n"
+                "from pydantic import BaseModel as Model, validator as check\n"
+                "router = Router()\n"
+                "class Out(Model):\n"
+                "    class Config:\n"
+                "        orm_mode = True\n"
+                "class Child(Out):\n"
+                "    pass\n"
+                "class Unused(Model):\n"
+                "    class Config:\n"
+                "        orm_mode = True\n"
+                "    @check('name')\n"
+                "    def validate(cls, value): return value\n"
+                "@router.get('/', response_model=list[Child])\n"
+                "async def route(): return []\n"
+                "@router.get('/raw', response_model=None)\n"
+                "def raw() -> Unused: return None\n"
+                "# orm_mode = True\n",
+                encoding="utf-8",
+            )
+            result = _run(skill / "detect.py", tmp, "--json")
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(
+                [(f["line"], f["rule_id"]) for f in json.loads(result.stdout)["findings"]],
+                [(6, "FAPI-002")],
+            )
+
+    def test_fastapi_encoder_warning_and_flags(self) -> None:
+        skill = ROOT / "skills/python/fastapi-pydantic-v1-to-v2/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            sample = Path(tmp) / "encoders.py"
+            sample.write_text(
+                "from fastapi.encoders import jsonable_encoder as encode\n"
+                "from other import jsonable_encoder\n"
+                "encode(item, custom_encoder={})\n"
+                "jsonable_encoder(item, custom_encoder={})\n"
+                "encode(item, custom_encoder=None)\n",
+                encoding="utf-8",
+            )
+            result = _run(skill / "detect.py", tmp, "--json")
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(
+                [(f["line"], f["rule_id"]) for f in json.loads(result.stdout)["findings"]],
+                [(3, "FAPI-003")],
+            )
+            self.assertEqual(_run(skill / "verify.py", tmp).returncode, 0)
+            self.assertEqual(_run(skill / "detect.py", tmp, "--severity", "error").returncode, 0)
+            self.assertEqual(_run(skill / "detect.py", tmp, "--exclude", "encoders.py").returncode, 0)
+
     def test_tailwind_migration(self) -> None:
         scripts = ROOT / "skills/js/tailwind-v3-to-v4/scripts"
         fixtures = ROOT / "fixtures/tailwind-v3-to-v4"
