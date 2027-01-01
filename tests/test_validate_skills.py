@@ -209,6 +209,24 @@ class TestValidateSkills(unittest.TestCase):
             ("eval('1+1')\n", "forbidden call 'eval()'"),
             ("exec('pass')\n", "forbidden call 'exec()'"),
             ("__import__('os')\n", "forbidden call '__import__()'"),
+            ("import os.path\n", "forbidden import 'os.path'"),
+            ("import ctypes\n", "forbidden import 'ctypes'"),
+            ("import importlib\n", "forbidden import 'importlib'"),
+            ("from importlib import import_module\n", "forbidden import from 'importlib'"),
+            ("import ftplib\n", "forbidden import 'ftplib'"),
+            ("from smtplib import SMTP\n", "forbidden import from 'smtplib'"),
+            ("import webbrowser\n", "forbidden import 'webbrowser'"),
+            ("import importlib.util; importlib.import_module('os')\n", "forbidden call '.import_module()'"),
+            ("open('a.txt', 'w')\n", "forbidden open() with write mode 'w'"),
+            ("open('a.txt', mode='ab')\n", "forbidden open() with write mode 'ab'"),
+            ("open('a.txt', 'r+')\n", "forbidden open() with write mode 'r+'"),
+            ("import io; io.open('a.txt', 'x')\n", "forbidden open() with write mode 'x'"),
+            ("path.open('w', encoding='utf-8')\n", "forbidden open() with write mode 'w'"),
+            ("path.write_text('x')\n", "forbidden call '.write_text()'"),
+            ("path.write_bytes(b'x')\n", "forbidden call '.write_bytes()'"),
+            ("path.unlink()\n", "forbidden call '.unlink()'"),
+            ("path.rename('b.txt')\n", "forbidden call '.rename()'"),
+            ("path.mkdir()\n", "forbidden call '.mkdir()'"),
         )
         for source, expected in cases:
             with self.subTest(source=source.strip()), tempfile.TemporaryDirectory() as tmp:
@@ -216,6 +234,24 @@ class TestValidateSkills(unittest.TestCase):
                 (skill_dir / "scripts" / "detect.py").write_text(source, encoding="utf-8")
                 errors = validate_skill(skill_dir)
                 self.assertTrue(any(expected in e and "detect.py:1" in e for e in errors), errors)
+
+    def test_reads_and_printing_accepted(self) -> None:
+        source = (
+            "import importlib.util\n"
+            "import sys\n"
+            "from pathlib import Path\n"
+            "path = Path('a.txt')\n"
+            "open('w')\n"
+            "open('a.txt', 'rb')\n"
+            "path.open()\n"
+            "path.open('r', encoding='utf-8')\n"
+            "path.read_text(encoding='utf-8').replace('a', 'b')\n"
+            "sys.stdout.write('ok')\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = _write_valid_skill(Path(tmp))
+            (skill_dir / "scripts" / "detect.py").write_text(source, encoding="utf-8")
+            self.assertEqual(validate_skill(skill_dir), [])
 
     def test_compatibility_length_and_type(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

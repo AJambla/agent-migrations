@@ -17,7 +17,7 @@ Turn verified upgrade findings into a small, compliant pull request against `dev
   1. Exact affected version range (for example `pydantic 1.x -> 2.x`).
   2. Official upstream documentation, changelog, or release notes URL.
 - **Hand-verified fixtures:** Write `fixtures/<skill>/expected/` from official migration guides. Never generate expected outputs by blindly copying scanner output.
-- **Self-contained scripts:** Keep `detect.py` and `verify.py` Python 3.10+ stdlib only, read-only, offline, with zero cross-directory imports and no `subprocess`, `urllib`, `http`, `socket`, `requests`, `httpx`, `shutil`, `eval`, `exec`, or `__import__`.
+- **Self-contained scripts:** Keep `detect.py` and `verify.py` Python 3.10+ stdlib only, read-only, offline, with zero cross-directory imports and no `os`, `subprocess`, `urllib`, `http`, `socket`, `requests`, `httpx`, `shutil`, `eval`, `exec`, or `__import__`.
 
 ## Workflow
 

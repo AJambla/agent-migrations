@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 - Add the Tailwind CSS 3.x to 4.x migration skill and fixtures by @WhiteSailLabs (issue #7)
+- Reject more unsafe imports and calls that write files in skill scripts by @JoseFernandoMunguiaZertuche (issue #124)
 - Warn about nullable Pydantic fields with no default by @ihprokinguni2042-crypto (issue #134)
 - Add read-only skill recommendations from common dependency manifests by @SatyaA27 (issue #104)
 - Add advisory warnings for shipped skills with verification dates older than 180 days by @SatyaA27 (issue #105)
