@@ -41,6 +41,8 @@ jobs:
               ``,
               `PR #${prNumber} has been merged into \`${baseBranch}\`. We really appreciate you taking the time to help improve \`${repo}\`!`,
               ``,
+              `If you can, please consider giving the repo a star! ⭐`,
+              ``,
               `Feel free to pick up another issue or open a new PR anytime.`,
             ].join('\n');
 
