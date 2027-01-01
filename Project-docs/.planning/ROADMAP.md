@@ -43,7 +43,7 @@
 ### Phase 7: Core Skills Pack (`v0.4.0`) — *Adoption + Real Use*
 
 - [ ] `js/tailwind-v3-to-v4` (**#7**) — CSS-first `@theme`, removed `@tailwind` directives, renamed utilities, `npx @tailwindcss/upgrade`
-- [ ] `python/langchain-to-langgraph` (**#9**) — legacy chains/agents to `StateGraph`
+- [x] `python/langchain-to-langgraph` (**#9**) — legacy chains/agents to `StateGraph`
 - [x] `scripts/detect_stack.py` (**#104**, shipped in `v0.3.2`) — inspect `package.json`, `pyproject.toml`, `go.mod`, etc. and recommend matching migration skills
 
 #### Patch follow-ups (`v0.4.1`)
@@ -53,6 +53,7 @@
 - [ ] Strengthen `_check_catalog()` type checks in `scripts/ci_check.py` (`rule_count` is `int` and not `bool`; non-empty strings for `id`/`path`, follow-up to PR **#137**)
 - [ ] Fix stale rule ID ranges in `skills/js/react-18-to-19/SKILL.md` (`R19-001`–`R19-010` missing `R19-011`) and `skills/python/pydantic-v1-to-v2/SKILL.md` (`PYD-001`–`PYD-010` missing `PYD-011`–`PYD-017`) — drop hardcoded end numbers and point to `scripts/detect.py` for full rule IDs (and verify `references/breaking-changes.md` matches) (**P2**)
 - [ ] Replace hardcoded rule counts (`11` / `16`–`17`) in `tests/test_build_catalog.py` with dynamic checks using `count_rules(skill / "scripts/detect.py")` so new rules/skills don't cause test merge conflicts (**P3**)
+- [ ] Small additive `langchain-to-langgraph` follow-ups (extra `LCG-*` rules, gotchas, and fixture edge cases)
 
 ### Phase 8: Proof & Discovery (`v0.5.0`) — *Stars + Trust*
 
@@ -61,6 +62,7 @@
 - [ ] Publish to `skills.sh` directory (**#33**, part 1)
 - [x] Agent-agnostic prompt recipes (**#107**, shipped in `v0.3.2`) — `docs/agent-prompts.md` covers Claude Code, Cursor, Codex CLI, Gemini CLI, and GitHub Copilot
 - [ ] *(Planned)* Public benchmark report table updated on each release
+- [ ] *(Planned)* `python/langchain-v0-to-v1` (new self-contained skill / separate issue) — RAG/vectorstore migrations, provider wrapper splits (`langchain-openai`, `langchain-anthropic`), and LangServe migrations
 
 ### Phase 9: Production Precision (`v0.6.0`) — *Deep Reliability*
 

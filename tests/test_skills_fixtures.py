@@ -13,6 +13,11 @@ SKILLS = [
     ("pydantic-v1-to-v2", ROOT / "skills/python/pydantic-v1-to-v2", ROOT / "fixtures/pydantic-v1-to-v2"),
     ("react-18-to-19", ROOT / "skills/js/react-18-to-19", ROOT / "fixtures/react-18-to-19"),
     ("tailwind-v3-to-v4", ROOT / "skills/js/tailwind-v3-to-v4", ROOT / "fixtures/tailwind-v3-to-v4"),
+    (
+        "langchain-to-langgraph",
+        ROOT / "skills/python/langchain-to-langgraph",
+        ROOT / "fixtures/langchain-to-langgraph",
+    ),
 ]
 
 
@@ -585,6 +590,56 @@ class TestSkillFixtures(unittest.TestCase):
             res_q_verify = _run(verify, tmp, "--quiet", "--severity", "error")
             self.assertEqual(res_q_verify.returncode, 0)
             self.assertEqual(res_q_verify.stdout, "")
+
+    def test_langchain_ignores_comments_and_docstrings(self) -> None:
+        scripts = ROOT / "skills/python/langchain-to-langgraph/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            source = (
+                '"""Previously used:\nLLMChain(llm=llm, prompt=prompt)\n"""\n'
+                "# Old: AgentExecutor(agent=agent, tools=tools)\n"
+                "def build(llm, prompt):\n"
+                "    return LLMChain(llm=llm, prompt=prompt)  # still legacy\n"
+            )
+            (Path(tmp) / "chain.py").write_text(source, encoding="utf-8")
+            result = _run(scripts / "verify.py", tmp, "--json")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            findings = json.loads(result.stdout)["findings"]
+            self.assertEqual([(f["rule_id"], f["line"]) for f in findings], [("LCG-002", 6)])
+
+    def test_langchain_multiline_imports(self) -> None:
+        scripts = ROOT / "skills/python/langchain-to-langgraph/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = (
+                ("from langchain.chains import (\n    LLMChain,\n)\n", [("LCG-001", 1)], 1),
+                ("from langchain.agents import (\n    AgentExecutor,\n)\n", [("LCG-005", 1)], 1),
+                ("from langgraph.graph import StateGraph, END\n", [], 0),
+                ("from langchain.agents import create_agent\n", [], 0),
+            )
+            for source, expected, status in cases:
+                with self.subTest(source=source):
+                    (Path(tmp) / "app.py").write_text(source, encoding="utf-8")
+                    result = _run(scripts / "verify.py", tmp, "--json")
+                    self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+                    findings = json.loads(result.stdout)["findings"]
+                    self.assertEqual([(f["rule_id"], f["line"]) for f in findings], expected)
+
+    def test_langchain_warnings_do_not_fail_verify(self) -> None:
+        scripts = ROOT / "skills/python/langchain-to-langgraph/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "legacy.py").write_text(
+                "kind = AgentType.ZERO_SHOT_REACT_DESCRIPTION\n"
+                "memory = ConversationBufferMemory()\n",
+                encoding="utf-8",
+            )
+            detect_res = _run(scripts / "detect.py", tmp, "--json")
+            verify_res = _run(scripts / "verify.py", tmp, "--json")
+            self.assertEqual(detect_res.returncode, 1, detect_res.stdout + detect_res.stderr)
+            self.assertEqual(verify_res.returncode, 0, verify_res.stdout + verify_res.stderr)
+            findings = json.loads(verify_res.stdout)["findings"]
+            self.assertEqual(
+                [(f["rule_id"], f["severity"], f["line"]) for f in findings],
+                [("LCG-008", "warning", 1), ("LCG-009", "warning", 2)],
+            )
 
 
 if __name__ == "__main__":

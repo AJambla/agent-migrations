@@ -43,6 +43,11 @@ Review the remaining findings against:
 
 ## Phase 4: Verification Gate
 
+**Always review diffs in high-risk areas**, even when all checks pass.
+- Check settings, configuration defaults and application entry points for changes in startup behavior.
+- Review authentication and permission checks for changes in who can access each operation.
+- Compare billing and payment calculations and check public API schemas for compatibility.
+
 Do not declare the migration complete until `verify.py` exits `0` AND the project's tests pass:
 
 ```bash
