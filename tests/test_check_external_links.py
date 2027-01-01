@@ -1,6 +1,7 @@
 import importlib.util
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "check_external_links.py"
@@ -17,6 +18,21 @@ class ExtractUrlsTest(unittest.TestCase):
     def test_skips_placeholder_hosts(self):
         text = "https://example.com/a http://localhost:8000/b https://real.test/c"
         self.assertEqual(MODULE.extract_urls(text), ["https://real.test/c"])
+
+
+class CollectUrlsTest(unittest.TestCase):
+    def test_collects_links_from_top_level_markdown_files(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(MODULE.collect_urls(root), {})
+
+            expected = {}
+            for name in ("README.md", "CONTRIBUTING.md", "AGENTS.md", "CHANGELOG.md", "KNOWN_LIMITATIONS.md"):
+                url = f"https://real.test/{name}"
+                (root / name).write_text(f"[Link]({url})", encoding="utf-8")
+                expected[url] = [name]
+
+            self.assertEqual(MODULE.collect_urls(root), expected)
 
 
 class ClassifyTest(unittest.TestCase):

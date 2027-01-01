@@ -15,7 +15,7 @@ Because every scanner must remain **Python 3.10+ stdlib only, offline, and read-
 
 ## Out-of-Sample Coverage
 
-Synthetic fixtures under `fixtures/<skill>/` verify known breaking changes, but real-world repositories contain idiomatic edge cases we did not author. See [fixtures/xrepo-manifest.json](fixtures/xrepo-manifest.json) for the planned pinned third-party repository sweep.
+Synthetic fixtures under `fixtures/<skill>/` verify known breaking changes, but real-world repositories contain idiomatic edge cases we did not author. See [fixtures/xrepo-manifest.json](fixtures/xrepo-manifest.json) for the pinned third-party repositories used in manual out-of-sample false-positive sweeps (shipped in `v0.3.2`; scanners never fetch these URLs during CI).
 
 ## Reporting False Positives / Negatives
 

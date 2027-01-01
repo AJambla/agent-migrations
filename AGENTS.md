@@ -18,7 +18,7 @@
 - Required files: `SKILL.md` (<= 200 lines), `scripts/detect.py`, `scripts/verify.py`, `references/breaking-changes.md`, `references/gotchas.md`.
 - Scanner scripts (`detect.py`, `verify.py`) MUST be:
   - Python 3.10+ stdlib only (no third-party imports).
-  - Strictly read-only and offline (no file writes, no `subprocess`, `urllib`, `http`, `socket`, `eval`, `exec`, `shutil.rmtree`).
+  - Strictly read-only and offline (no file writes, no `os`, `subprocess`, `urllib`, `http`, `socket`, `eval`, `exec`, `shutil.rmtree`). `scripts/validate_skills.py` holds the full list; use `pathlib` in place of `os`.
   - Exit codes: `detect.py` → `0` clean, `1` findings present, `2` invalid target; `verify.py` → `0` zero `error` findings, `1` errors remain, `2` invalid target.
 - Every breaking change or gotcha must cite exact version ranges and an official upstream documentation link.
 - Run before opening a PR:

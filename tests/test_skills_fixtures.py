@@ -12,6 +12,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILLS = [
     ("pydantic-v1-to-v2", ROOT / "skills/python/pydantic-v1-to-v2", ROOT / "fixtures/pydantic-v1-to-v2"),
     ("react-18-to-19", ROOT / "skills/js/react-18-to-19", ROOT / "fixtures/react-18-to-19"),
+    ("tailwind-v3-to-v4", ROOT / "skills/js/tailwind-v3-to-v4", ROOT / "fixtures/tailwind-v3-to-v4"),
+    (
+        "langchain-to-langgraph",
+        ROOT / "skills/python/langchain-to-langgraph",
+        ROOT / "fixtures/langchain-to-langgraph",
+    ),
 ]
 
 
@@ -25,6 +31,80 @@ def _run(script: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 class TestSkillFixtures(unittest.TestCase):
+    def test_tailwind_migration(self) -> None:
+        scripts = ROOT / "skills/js/tailwind-v3-to-v4/scripts"
+        fixtures = ROOT / "fixtures/tailwind-v3-to-v4"
+        result = _run(scripts / "detect.py", str(fixtures / "before"), "--json")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        findings = json.loads(result.stdout)["findings"]
+        self.assertCountEqual(
+            [(f["file"], f["line"], f["rule_id"], f["severity"]) for f in findings],
+            [
+                *(("app.css", n, "TW4-001", "error") for n in (1, 2, 3)),
+                ("tailwind.config.js", 3, "TW4-002", "warning"),
+                ("app.css", 6, "TW4-003", "error"),
+                ("app.css", 6, "TW4-004", "error"),
+                ("Button.tsx", 2, "TW4-005", "error"),
+                *(("Button.tsx", 2, rule, "warning") for rule in ("TW4-006", "TW4-007", "TW4-008")),
+            ],
+        )
+        clean = _run(scripts / "detect.py", str(fixtures / "expected"))
+        self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
+
+    def test_tailwind_valid_v4_utilities_are_advisory(self) -> None:
+        scripts = ROOT / "skills/js/tailwind-v3-to-v4/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "view.jsx").write_text(
+                '<div className={\n  "shadow-sm md:hover:ring focus:outline-none"\n} />', encoding="utf-8"
+            )
+            for cmd, code in (("detect.py", 1), ("verify.py", 0)):
+                result = _run(scripts / cmd, tmp, "--json")
+                self.assertEqual(result.returncode, code, result.stderr)
+                hits = json.loads(result.stdout)["findings"]
+                self.assertEqual([h["line"] for h in hits], [2, 2, 2])
+                self.assertEqual(_run(scripts / cmd, tmp, "--severity", "error").returncode, 0)
+
+    def test_tailwind_config_bridge_and_exclusions(self) -> None:
+        scripts = ROOT / "skills/js/tailwind-v3-to-v4/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "app.css").write_text('@import "tailwindcss";\\n@config "./tailwind.config.js";', encoding="utf-8")
+            (root / "tailwind.config.js").write_text("module.exports = {plugins: []}", encoding="utf-8")
+            (root / "legacy.css").write_text("@tailwind base;", encoding="utf-8")
+            result = _run(scripts / "verify.py", tmp, "--json", "--exclude", "legacy.css")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            findings = json.loads(result.stdout)["findings"]
+            self.assertEqual([(f["file"], f["rule_id"]) for f in findings], [("tailwind.config.js", "TW4-002")])
+
+    def test_tailwind_utility_context_and_locations(self) -> None:
+        detect = ROOT / "skills/js/tailwind-v3-to-v4/scripts/detect.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            (target / "app.css").write_text(
+                '/*\n@tailwind base;\n*/\n.x { content: "@tailwind components;"; flex-grow: 1; }\n'
+                '.button { @apply\n  hover:!flex-grow-0; }', encoding="utf-8"
+            )
+            (target / "view.ts").write_text(
+                '// className = "ring"\nconst note = "overflow-ellipsis";\n'
+                'const view = { className: "bg-opacity-25x ring-2 shadow-smoke my-outline-none" };\n'
+                'node.className = "sm:flex-grow";\n'
+                'node.className = `${isFull ? " flex-grow " : ""}`;\n'
+                'node.className = `flex-grow-0`;', encoding="utf-8"
+            )
+            (target / "config.js").write_text(
+                'const theme = { extend: {} }; const url = "https://example.org";\n'
+                'const props = { class: "ring-opacity-50" };', encoding="utf-8"
+            )
+            result = _run(detect, tmp, "--json")
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(
+                [(f["file"], f["line"], f["rule_id"]) for f in json.loads(result.stdout)["findings"]],
+                [
+                    ("app.css", 6, "TW4-003"), ("config.js", 2, "TW4-005"),
+                    ("view.ts", 4, "TW4-003"), ("view.ts", 6, "TW4-003"),
+                ],
+            )
+
     def test_settings_imports(self) -> None:
         scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
         before = ROOT / "fixtures/pydantic-v1-to-v2/before"
@@ -146,6 +226,60 @@ class TestSkillFixtures(unittest.TestCase):
                 [(2, "warning"), (3, "error")],
             )
 
+    def test_nullable_model_fields_without_defaults_are_advisory(self) -> None:
+        scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "model.py").write_text(
+                "from typing import Optional\n"
+                "import pydantic\n"
+                "class User(pydantic.BaseModel):\n"
+                "    nickname: Optional[str]\n"
+                "    age: int | None\n"
+                "    note: None | str\n"
+                "    groups: list[str | None]\n"
+                "    _private: Optional[int]\n"
+                "    name: str\n"
+                "    size: int | None = None\n"
+                "    rank: Optional[int] = pydantic.Field(default=1)\n"
+                "    def update(self, count: int | None):\n"
+                "        value: Optional[str]\n"
+                "class Plain:\n"
+                "    name: Optional[str]\n",
+                encoding="utf-8",
+            )
+            for script, status in (("detect.py", 1), ("verify.py", 0)):
+                with self.subTest(script=script):
+                    result = _run(scripts / script, tmp, "--json")
+                    self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+                    findings = json.loads(result.stdout)["findings"]
+                    self.assertEqual(
+                        [(f["rule_id"], f["severity"], f["line"]) for f in findings],
+                        [("PYD-017", "warning", line) for line in (4, 5, 6)],
+                    )
+
+    def test_nullable_fields_respect_imported_model_names(self) -> None:
+        scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "model.py").write_text(
+                "from pydantic import BaseModel as Model\n"
+                "from elsewhere import BaseModel\n"
+                "import typing\n"
+                "class User(Model):\n"
+                "    name: typing.Optional[\n"
+                "        str\n"
+                "    ]\n"
+                "    tags: list[typing.Optional[str]]\n"
+                "class Other(BaseModel):\n"
+                "    name: str | None\n",
+                encoding="utf-8",
+            )
+            report = _run(scripts / "detect.py", tmp, "--json")
+            self.assertEqual(report.returncode, 1, report.stdout + report.stderr)
+            self.assertEqual(
+                [(f["rule_id"], f["line"]) for f in json.loads(report.stdout)["findings"]],
+                [("PYD-017", 5)],
+            )
+
     def test_pydantic_extra_v1_methods(self) -> None:
         scripts = ROOT / "skills/python/pydantic-v1-to-v2/scripts"
         before = ROOT / "fixtures/pydantic-v1-to-v2/before"
@@ -158,6 +292,7 @@ class TestSkillFixtures(unittest.TestCase):
             ("PYD-014", "warning"),
             ("PYD-015", "warning"),
             ("PYD-016", "warning"),
+            ("PYD-017", "warning"),
         ):
             self.assertEqual(by_rule.get(rule_id), severity)
 
@@ -455,6 +590,56 @@ class TestSkillFixtures(unittest.TestCase):
             res_q_verify = _run(verify, tmp, "--quiet", "--severity", "error")
             self.assertEqual(res_q_verify.returncode, 0)
             self.assertEqual(res_q_verify.stdout, "")
+
+    def test_langchain_ignores_comments_and_docstrings(self) -> None:
+        scripts = ROOT / "skills/python/langchain-to-langgraph/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            source = (
+                '"""Previously used:\nLLMChain(llm=llm, prompt=prompt)\n"""\n'
+                "# Old: AgentExecutor(agent=agent, tools=tools)\n"
+                "def build(llm, prompt):\n"
+                "    return LLMChain(llm=llm, prompt=prompt)  # still legacy\n"
+            )
+            (Path(tmp) / "chain.py").write_text(source, encoding="utf-8")
+            result = _run(scripts / "verify.py", tmp, "--json")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            findings = json.loads(result.stdout)["findings"]
+            self.assertEqual([(f["rule_id"], f["line"]) for f in findings], [("LCG-002", 6)])
+
+    def test_langchain_multiline_imports(self) -> None:
+        scripts = ROOT / "skills/python/langchain-to-langgraph/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = (
+                ("from langchain.chains import (\n    LLMChain,\n)\n", [("LCG-001", 1)], 1),
+                ("from langchain.agents import (\n    AgentExecutor,\n)\n", [("LCG-005", 1)], 1),
+                ("from langgraph.graph import StateGraph, END\n", [], 0),
+                ("from langchain.agents import create_agent\n", [], 0),
+            )
+            for source, expected, status in cases:
+                with self.subTest(source=source):
+                    (Path(tmp) / "app.py").write_text(source, encoding="utf-8")
+                    result = _run(scripts / "verify.py", tmp, "--json")
+                    self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+                    findings = json.loads(result.stdout)["findings"]
+                    self.assertEqual([(f["rule_id"], f["line"]) for f in findings], expected)
+
+    def test_langchain_warnings_do_not_fail_verify(self) -> None:
+        scripts = ROOT / "skills/python/langchain-to-langgraph/scripts"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "legacy.py").write_text(
+                "kind = AgentType.ZERO_SHOT_REACT_DESCRIPTION\n"
+                "memory = ConversationBufferMemory()\n",
+                encoding="utf-8",
+            )
+            detect_res = _run(scripts / "detect.py", tmp, "--json")
+            verify_res = _run(scripts / "verify.py", tmp, "--json")
+            self.assertEqual(detect_res.returncode, 1, detect_res.stdout + detect_res.stderr)
+            self.assertEqual(verify_res.returncode, 0, verify_res.stdout + verify_res.stderr)
+            findings = json.loads(verify_res.stdout)["findings"]
+            self.assertEqual(
+                [(f["rule_id"], f["severity"], f["line"]) for f in findings],
+                [("LCG-008", "warning", 1), ("LCG-009", "warning", 2)],
+            )
 
 
 if __name__ == "__main__":
