@@ -6,8 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.0] - 2027-01-01
+
 ### Added
-- Add the `python/langchain-to-langgraph` migration skill and fixtures (issue #9)
+- Add the `python/langchain-to-langgraph` migration skill and fixtures by @AJambla (PR #156, issue #9)
 - Add the Tailwind CSS 3.x to 4.x migration skill and fixtures by @WhiteSailLabs (issue #7)
 - Reject more unsafe imports and calls that write files in skill scripts by @JoseFernandoMunguiaZertuche (issue #124)
 - Warn about nullable Pydantic fields with no default by @ihprokinguni2042-crypto (issue #134)
