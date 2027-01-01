@@ -323,7 +323,8 @@ def validate_skill(skill_dir: Path) -> list[str]:
     if not BRANCH_WARNING_RE.search(body):
         errors.append(f"{skill_dir}: SKILL.md must mention creating a new Git branch before modifying files")
 
-    headings = [line.lower() for line in body.splitlines() if line.lstrip().startswith("#")]
+    prose = FENCED_CODE_RE.sub("", body)
+    headings = [line.lower() for line in prose.splitlines() if line.lstrip().startswith("#")]
     for label, keywords in PHASE_CHECKS:
         if not any(any(kw in h for kw in keywords) for h in headings):
             errors.append(f"{skill_dir}: missing required section heading for phase '{label}'")

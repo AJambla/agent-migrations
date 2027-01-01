@@ -49,6 +49,18 @@ def _write_valid_skill(root: Path, name: str = "sample-migration", skill_md: str
 
 
 class TestValidateSkills(unittest.TestCase):
+    def test_fenced_comments_do_not_count_as_phase_headings(self) -> None:
+        for fence in ("```", "~~~"):
+            with self.subTest(fence=fence), tempfile.TemporaryDirectory() as tmp:
+                body = VALID_SKILL_MD.replace(
+                    "## Phase 2: Codemod", f"{fence}sh\n# Run the codemod\n{fence}"
+                )
+                skill = _write_valid_skill(Path(tmp), skill_md=body)
+                self.assertEqual(
+                    validate_skill(skill),
+                    [f"{skill}: missing required section heading for phase 'codemod'"],
+                )
+
     def test_metadata_values_and_read_only_syntax_check(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skill = _write_valid_skill(Path(tmp))
