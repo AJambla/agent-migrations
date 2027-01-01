@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- Match single-major dependency ranges with the upper bound first in `detect_stack.py` by @chienniman in #153
+
 ## [0.4.0] - 2027-01-01
 
 ### Added
