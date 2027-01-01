@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Add FastAPI-specific Pydantic v1 to v2 migration checks and fixtures by @chandanKumar-k (issue #45)
 - Add the Tailwind CSS 3.x to 4.x migration skill and fixtures by @WhiteSailLabs (issue #7)
 - Warn about nullable Pydantic fields with no default by @ihprokinguni2042-crypto (issue #134)
 - Add read-only skill recommendations from common dependency manifests by @SatyaA27 (issue #104)

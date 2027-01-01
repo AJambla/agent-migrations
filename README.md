@@ -43,6 +43,7 @@ Every skill follows a strict **4-phase contract** on a new Git branch (`git chec
 | Skill | Ecosystem | Upgrade Path | Official Codemod | Risk | Fixtures |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | [`pydantic-v1-to-v2`](skills/python/pydantic-v1-to-v2/SKILL.md) | `python` | `1.x` → `2.x` | `bump-pydantic` | `medium` | Verified |
+| [`fastapi-pydantic-v1-to-v2`](skills/python/fastapi-pydantic-v1-to-v2/SKILL.md) | `python` | `1.x` → `2.x` | `bump-pydantic` | `medium` | Verified |
 | [`react-18-to-19`](skills/js/react-18-to-19/SKILL.md) | `js` | `18.x` → `19.x` | `react/19/migration-recipe` | `medium` | Verified |
 | [`tailwind-v3-to-v4`](skills/js/tailwind-v3-to-v4/SKILL.md) | `js` | `3.x` → `4.x` | `@tailwindcss/upgrade` | `medium` | Verified |
 
