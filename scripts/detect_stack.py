@@ -59,6 +59,8 @@ def version_prefix(spec: str) -> tuple[int, ...] | None:
         return None
     lower = VERSION_RE.fullmatch(pieces[0])
     upper = VERSION_RE.fullmatch(pieces[1])
+    if lower is not None and lower.group(1) == "<":
+        lower, upper = upper, lower
     if lower is None or upper is None or lower.group(1) not in (">", ">=", "=", "==") or upper.group(1) != "<":
         return None
     lower_parts = tuple(int(part) for part in lower.group(2).split("."))

@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Validate top-level meta-skills and their local links without requiring migration scripts by @Alper-YLMZ (issue #103)
 - Close `HTTPError` responses in `scripts/check_external_links.py` and verify closure in tests by @Song-d-s (issue #102)
 - Refresh stale release and sweep notes in README.md and KNOWN_LIMITATIONS.md by @sapeya-dev (issue #130)
+- Match single-major dependency ranges with the upper bound first in `detect_stack.py` by @chienniman
 
 ## [0.3.1] - 2026-12-29
 

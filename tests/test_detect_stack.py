@@ -50,6 +50,19 @@ class DetectStackTests(unittest.TestCase):
         self.assertIsNone(detect_stack.version_prefix(">=1,<2.5"))
         self.assertIsNone(detect_stack.version_prefix(">=18 <20"))
 
+    def test_recommendations_ignore_bound_order(self) -> None:
+        skills = detect_stack.build_catalog(ROOT)["skills"]
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary)
+            for spec in (">=1.10,<2", "<2, >=1.10"):
+                with self.subTest(spec=spec):
+                    (target / "requirements.txt").write_text(f"pydantic{spec}\n", encoding="utf-8")
+                    _, dependencies = detect_stack.inspect_target(target)
+                    matches = detect_stack.recommend(dependencies, skills)
+                    self.assertEqual([m["skill_id"] for m in matches], ["python/pydantic-v1-to-v2"])
+        self.assertIsNone(detect_stack.version_prefix("<3,>=1.10"))
+        self.assertIsNone(detect_stack.version_prefix("<=2,>=1.10"))
+
     def test_go_mod_dependency_matches_a_catalog_skill(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "go.mod"
